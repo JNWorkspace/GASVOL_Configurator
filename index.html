@@ -380,6 +380,92 @@
     }
 
     /* =========================================================================
+       NORMAL MODE: BAR PEREKAMAN DATA OTOMATIS (1 DETIK -> .XLSX)
+       ========================================================================= */
+    .recorder-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .recorder-bar.is-recording {
+      border-color: rgba(244, 63, 94, 0.7);
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.16), var(--shadow);
+    }
+
+    .rec-info-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+
+    .rec-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(100, 116, 139, 0.16);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .rec-status-pill.recording {
+      background: var(--rose-soft);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+
+    .rec-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .rec-status-pill.recording .rec-dot {
+      background: var(--rose);
+      animation: pulseRecDot 1s infinite;
+    }
+
+    @keyframes pulseRecDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .rec-counter {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .rec-hint {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .rec-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =========================================================================
        NORMAL MODE: 5 KARTU TELEMETRI
        ========================================================================= */
     .kpi-grid {
@@ -635,7 +721,7 @@
     }
 
     /* =========================================================================
-       CONFIGURATION MODE: MONITOR STRIP & 3 TOMBOL KALIBRASI
+       CONFIGURATION MODE: MONITOR STRIP & 4 TOMBOL KALIBRASI
        ========================================================================= */
     .monitor-strip {
       background: var(--bg-card);
@@ -1013,7 +1099,7 @@
        ========================================================================= */
     .param-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 14px;
     }
 
@@ -1401,6 +1487,28 @@
          ========================================================================= -->
     <main id="viewNormal" class="mode-view active">
 
+      <!-- Bar Perekaman Data Otomatis Tiap 1 Detik -> Auto-Save .XLSX -->
+      <section id="recorderBar" class="recorder-bar" aria-label="Perekaman Data Otomatis 1 Detik">
+        <div class="rec-info-group">
+          <span id="recStatusPill" class="rec-status-pill">
+            <span class="rec-dot"></span>
+            <span id="recStatusText">Rekam Otomatis: Siap</span>
+          </span>
+          <span id="recCounterInfo" class="rec-counter">00:00 • 0 data</span>
+          <span class="rec-hint">Merekam semua data telemetri &amp; parameter tiap 1 detik, lalu otomatis menyimpan ke <strong>.xlsx</strong> saat Stop ditekan.</span>
+        </div>
+        <div class="rec-actions">
+          <button id="btnRecStart" class="btn btn-emerald" type="button" data-lockable="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            Mulai
+          </button>
+          <button id="btnRecStop" class="btn btn-rose" type="button" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg>
+            Stop &amp; Simpan (.XLSX)
+          </button>
+        </div>
+      </section>
+
       <!-- 5 Kartu Telemetri Real-Time -->
       <section class="kpi-grid" aria-label="Telemetri Real-Time">
         <div class="kpi-card c-emerald">
@@ -1618,7 +1726,7 @@
         </div>
       </section>
 
-      <!-- Bagian Kalibrasi Otomatis (3 Tombol Hijau -> Merah + Lockout Penuh) -->
+      <!-- Bagian Kalibrasi Otomatis (4 Tombol Hijau -> Merah + Lockout Penuh) -->
       <section class="panel">
         <div class="panel-header">
           <div class="panel-title">Kalibrasi Otomatis (Auto-Calibration)</div>
@@ -1680,7 +1788,7 @@
           <div class="panel-title">Pengaturan Parameter Throttle, PWM, &amp; Motor</div>
         </div>
 
-        <div class="param-grid" style="grid-template-columns: repeat(2, 1fr);">
+        <div class="param-grid">
           <!-- Kartu 1: Throttle & PWM -->
           <div class="param-card">
             <div class="param-card-title">
@@ -1924,18 +2032,25 @@
         voltage: 0.800
       },
 
-      // Data Grafik SVG (diambil tiap 10 detik)
+      // Data Grafik SVG (diambil sesuai interval sampling)
       chartPaused: false,
       startTimeMs: null,
       lastRecordMs: 0,
       sampleIntervalMs: 10000,
-      records: [],           // { time, timeMin, refRpm, actRpm, duty, errPid, dirNum }
+      records: [],           // { time, timeMin, refRpm, actRpm, duty, errPid, dir, dirNum }
       maxRecords: 1800,
 
-      // State Live PID Tuning Monitor (Configuration Mode)
+      // State Perekaman Otomatis 1 Detik -> .XLSX (Normal Mode)
+      recording: false,
+      recTimerId: null,
+      recStartMs: null,
+      recStartIso: '',
+      recRows: [],
+
+      // State Live PID Tuning (Configuration Mode)
       pidChartMode: 'err',   // 'err' | 'rpm'
-      pidHistory: [],        // { errPid, refRpm, actRpm } (maks 130 titik)
-      pidMaxHistory: 130,
+      pidHistory: [],        // { errPid, refRpm, actRpm }
+      pidMaxHistory: 180,
       pidStats: {
         maxAbsErr: 0,
         sumAbsErr: 0,
@@ -1979,6 +2094,13 @@
       btnModeConfig: document.getElementById('btnModeConfig'),
       viewNormal: document.getElementById('viewNormal'),
       viewConfig: document.getElementById('viewConfig'),
+
+      recorderBar: document.getElementById('recorderBar'),
+      recStatusPill: document.getElementById('recStatusPill'),
+      recStatusText: document.getElementById('recStatusText'),
+      recCounterInfo: document.getElementById('recCounterInfo'),
+      btnRecStart: document.getElementById('btnRecStart'),
+      btnRecStop: document.getElementById('btnRecStop'),
 
       kpiActRpm: document.getElementById('kpiActRpm'),
       kpiRefRpm: document.getElementById('kpiRefRpm'),
@@ -2164,11 +2286,7 @@
 
       // Terapkan aturan lockout menyeluruh jika sedang kalibrasi
       document.querySelectorAll('[data-lockable="true"]').forEach(node => {
-        if (locked) {
-          node.disabled = true;
-        } else {
-          node.disabled = false;
-        }
+        node.disabled = locked;
       });
 
       if (!locked) {
@@ -2199,6 +2317,12 @@
         el.btnSetKd.disabled = !linkActive;
         el.manualCmdInput.disabled = !linkActive;
         el.btnSendManual.disabled = !linkActive;
+
+        // Kontrol tombol Mulai / Stop perekaman otomatis 1 detik
+        el.btnRecStart.disabled = !linkActive || state.recording;
+        el.btnRecStop.disabled = !state.recording;
+      } else {
+        el.btnRecStop.disabled = !state.recording;
       }
 
       // Highlight merah pada tombol kalibrasi yang sedang aktif
@@ -3029,6 +3153,435 @@
     }
 
     /* =========================================================================
+       PEREKAMAN DATA OTOMATIS TIAP 1 DETIK (MULAI / STOP -> AUTO-SAVE .XLSX)
+       ========================================================================= */
+    function formatLocalDateTime(dateObj) {
+      const p2 = n => String(n).padStart(2, '0');
+      return `${dateObj.getFullYear()}-${p2(dateObj.getMonth() + 1)}-${p2(dateObj.getDate())} ` +
+             `${p2(dateObj.getHours())}:${p2(dateObj.getMinutes())}:${p2(dateObj.getSeconds())}`;
+    }
+
+    function formatDurationMMSS(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = Math.floor(totalSec % 60);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateRecordingUI() {
+      const count = state.recRows.length;
+      const elapsedSec = state.recording && state.recStartMs
+        ? Math.max(0, Math.floor((Date.now() - state.recStartMs) / 1000))
+        : (count > 0 ? Math.max(0, count - 1) : 0);
+
+      el.recorderBar.classList.toggle('is-recording', state.recording);
+      el.recStatusPill.classList.toggle('recording', state.recording);
+      el.recStatusText.textContent = state.recording ? 'MEREKAM (1 detik)' : 'Rekam Otomatis: Siap';
+      el.recCounterInfo.textContent = `${formatDurationMMSS(elapsedSec)} • ${count} data`;
+      updateLockoutAndConnectionUI();
+    }
+
+    function captureRecordingSample() {
+      const now = new Date();
+      const elapsedSec = state.recRows.length; // Tepat 0, 1, 2, ... detik
+      const L = state.live;
+      const cfg = readAllParamsFromUI();
+      const errRpm = L.refRpm - L.actRpm;
+
+      state.recRows.push({
+        no: state.recRows.length + 1,
+        timestamp: formatLocalDateTime(now),
+        timeSec: elapsedSec,
+        timeMin: Number((elapsedSec / 60).toFixed(4)),
+        refRpm: Number(L.refRpm.toFixed(2)),
+        actRpm: Number(L.actRpm.toFixed(2)),
+        errRpm: Number(errRpm.toFixed(2)),
+        errPid: Number(L.errPid.toFixed(2)),
+        duty: Number(L.duty.toFixed(2)),
+        dir: L.dir || 'STOP',
+        dirNum: L.dirNum,
+        voltage: Number(L.voltage.toFixed(3)),
+        kp: cfg.KP,
+        ki: cfg.KI,
+        kd: cfg.KD,
+        vmin: cfg.VMIN,
+        vmax: cfg.VMAX,
+        maxDuty: cfg.MAXDUTY,
+        maxRpm: cfg.MAXRPM,
+        ssDuty: cfg.SSDUTY,
+        ssDur: cfg.SSDUR,
+        stopRpm: cfg.STOPRPM,
+        deadUs: cfg.DEADUS,
+        polePairs: cfg.POLEPAIRS
+      });
+
+      updateRecordingUI();
+    }
+
+    function startAutoRecording() {
+      if (state.recording || state.calibrating) return;
+      if (!state.connected && !state.simMode) {
+        showToast('Hubungkan USB-TTL atau aktifkan Mode Simulasi terlebih dahulu sebelum menekan Mulai.', 'warning');
+        return;
+      }
+
+      state.recording = true;
+      state.recStartMs = Date.now();
+      state.recStartIso = formatLocalDateTime(new Date(state.recStartMs));
+      state.recRows = [];
+
+      // Rekam sampel awal (t = 0 detik), lalu otomatis tiap 1 detik
+      captureRecordingSample();
+      state.recTimerId = setInterval(() => {
+        if (!state.recording) return;
+        captureRecordingSample();
+      }, 1000);
+
+      appendLog('SYS', 'Perekaman otomatis 1 detik dimulai.');
+      showToast('Perekaman dimulai! Data direkam otomatis setiap 1 detik.', 'success');
+    }
+
+    function stopAutoRecordingAndSave(reasonText = '') {
+      if (!state.recording) return;
+
+      state.recording = false;
+      if (state.recTimerId) {
+        clearInterval(state.recTimerId);
+        state.recTimerId = null;
+      }
+
+      const stopTimeStr = formatLocalDateTime(new Date());
+      const rows = state.recRows.slice();
+      updateRecordingUI();
+
+      if (rows.length === 0) {
+        showToast('Tidak ada data yang terekam.', 'warning');
+        return;
+      }
+
+      const fname = exportRecordedDataXlsx(rows, {
+        startTime: state.recStartIso,
+        stopTime: stopTimeStr,
+        source: state.connected ? 'USB-TTL (STM32F411CEU6)' : 'Mode Simulasi'
+      });
+
+      const suffix = reasonText ? ` (${reasonText})` : '';
+      appendLog('SYS', `Perekaman dihentikan${suffix}. ${rows.length} baris disimpan ke ${fname}`);
+      showToast(`Perekaman selesai (${rows.length} data)! File otomatis tersimpan: ${fname}`, 'success');
+    }
+
+    function exportRecordedDataXlsx(rows, meta) {
+      const sheet1Name = 'Data Rekaman';
+      const sheet2Name = 'Ringkasan';
+      const lastRow = rows.length + 1;
+
+      const headers = [
+        'No',
+        'Timestamp',
+        'Waktu (detik)',
+        'Waktu (menit)',
+        'Reference RPM',
+        'Actual RPM',
+        'PID Error (RPM)',
+        'PID Error (%)',
+        'Duty Cycle PWM (%)',
+        'Arah Motor',
+        'Arah (-1/0/+1)',
+        'Tegangan PB0 (V)',
+        'Kp',
+        'Ki',
+        'Kd',
+        'Vmin (V)',
+        'Vmax (V)',
+        'Max Duty (%)',
+        'Max RPM',
+        'Soft-Start Duty (%)',
+        'Soft-Start Dur (ms)',
+        'Stop RPM Thresh',
+        'Dead-Time (us)',
+        'Pair Poles'
+      ];
+      const cols = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X'];
+      const safeNum = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+      // 1. Sheet 1: Seluruh Data Rekaman per 1 Detik (24 Kolom)
+      let rowsXml = '<row r="1">';
+      headers.forEach((h, idx) => {
+        rowsXml += `<c r="${cols[idx]}1" t="inlineStr" s="1"><is><t>${escapeXml(h)}</t></is></c>`;
+      });
+      rowsXml += '</row>';
+
+      let maxActRpm = 0;
+      let sumActRpm = 0;
+      let maxDuty = 0;
+      let maxAbsErr = 0;
+      let sumAbsErr = 0;
+      let minVolt = Infinity;
+      let maxVolt = -Infinity;
+
+      rows.forEach((r, i) => {
+        const rn = i + 2;
+        if (r.actRpm > maxActRpm) maxActRpm = r.actRpm;
+        sumActRpm += r.actRpm;
+        if (r.duty > maxDuty) maxDuty = r.duty;
+        const ae = Math.abs(r.errPid);
+        if (ae > maxAbsErr) maxAbsErr = ae;
+        sumAbsErr += ae;
+        if (r.voltage < minVolt) minVolt = r.voltage;
+        if (r.voltage > maxVolt) maxVolt = r.voltage;
+
+        rowsXml += `<row r="${rn}">` +
+          `<c r="A${rn}"><v>${safeNum(r.no)}</v></c>` +
+          `<c r="B${rn}" t="inlineStr"><is><t>${escapeXml(r.timestamp)}</t></is></c>` +
+          `<c r="C${rn}"><v>${safeNum(r.timeSec)}</v></c>` +
+          `<c r="D${rn}"><v>${safeNum(r.timeMin)}</v></c>` +
+          `<c r="E${rn}"><v>${safeNum(r.refRpm)}</v></c>` +
+          `<c r="F${rn}"><v>${safeNum(r.actRpm)}</v></c>` +
+          `<c r="G${rn}"><v>${safeNum(r.errRpm)}</v></c>` +
+          `<c r="H${rn}"><v>${safeNum(r.errPid)}</v></c>` +
+          `<c r="I${rn}"><v>${safeNum(r.duty)}</v></c>` +
+          `<c r="J${rn}" t="inlineStr"><is><t>${escapeXml(r.dir)}</t></is></c>` +
+          `<c r="K${rn}"><v>${safeNum(r.dirNum)}</v></c>` +
+          `<c r="L${rn}"><v>${safeNum(r.voltage)}</v></c>` +
+          `<c r="M${rn}"><v>${safeNum(r.kp)}</v></c>` +
+          `<c r="N${rn}"><v>${safeNum(r.ki)}</v></c>` +
+          `<c r="O${rn}"><v>${safeNum(r.kd)}</v></c>` +
+          `<c r="P${rn}"><v>${safeNum(r.vmin)}</v></c>` +
+          `<c r="Q${rn}"><v>${safeNum(r.vmax)}</v></c>` +
+          `<c r="R${rn}"><v>${safeNum(r.maxDuty)}</v></c>` +
+          `<c r="S${rn}"><v>${safeNum(r.maxRpm)}</v></c>` +
+          `<c r="T${rn}"><v>${safeNum(r.ssDuty)}</v></c>` +
+          `<c r="U${rn}"><v>${safeNum(r.ssDur)}</v></c>` +
+          `<c r="V${rn}"><v>${safeNum(r.stopRpm)}</v></c>` +
+          `<c r="W${rn}"><v>${safeNum(r.deadUs)}</v></c>` +
+          `<c r="X${rn}"><v>${safeNum(r.polePairs)}</v></c>` +
+          `</row>`;
+      });
+
+      const sheet1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetViews>
+    <sheetView tabSelected="1" workbookViewId="0">
+      <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <cols>
+    <col min="1" max="1" width="6" customWidth="1"/>
+    <col min="2" max="2" width="20" customWidth="1"/>
+    <col min="3" max="12" width="16" customWidth="1"/>
+    <col min="13" max="24" width="14" customWidth="1"/>
+  </cols>
+  <sheetData>${rowsXml}</sheetData>
+  <drawing r:id="rId1"/>
+</worksheet>`;
+
+      // 2. Sheet 2: Ringkasan Statistik & Info Sesi Rekaman
+      const lastSnap = rows[rows.length - 1];
+      const avgActRpm = rows.length > 0 ? (sumActRpm / rows.length) : 0;
+      const avgAbsErr = rows.length > 0 ? (sumAbsErr / rows.length) : 0;
+      const summaryData = [
+        ['Aplikasi', 'GASVOL Configurator (Auto-Recorder 1 Detik)'],
+        ['Sumber Data', meta.source],
+        ['Waktu Mulai', meta.startTime],
+        ['Waktu Stop', meta.stopTime],
+        ['Interval Sampling', '1 detik'],
+        ['Jumlah Sampel', rows.length],
+        ['Durasi Total (detik)', Math.max(0, rows.length - 1)],
+        ['Actual RPM Maksimum (RPM)', Number(maxActRpm.toFixed(2))],
+        ['Actual RPM Rata-rata (RPM)', Number(avgActRpm.toFixed(2))],
+        ['Duty Cycle PWM Maksimum (%)', Number(maxDuty.toFixed(2))],
+        ['Max |PID Error| (%)', Number(maxAbsErr.toFixed(2))],
+        ['Rata-rata |PID Error| (%)', Number(avgAbsErr.toFixed(2))],
+        ['Tegangan PB0 Min / Max (V)', `${minVolt.toFixed(3)} V / ${maxVolt.toFixed(3)} V`],
+        ['Parameter Akhir: Kp / Ki / Kd', `${lastSnap.kp} / ${lastSnap.ki} / ${lastSnap.kd}`],
+        ['Parameter Akhir: Vmin / Vmax (V)', `${lastSnap.vmin} V / ${lastSnap.vmax} V`],
+        ['Parameter Akhir: Max Duty / Max RPM', `${lastSnap.maxDuty}% / ${lastSnap.maxRpm} RPM`],
+        ['Parameter Akhir: Pair Poles', `${lastSnap.polePairs} pair (${lastSnap.polePairs * 6} transisi Hall/rev)`]
+      ];
+
+      let sumRowsXml = '<row r="1">' +
+        '<c r="A1" t="inlineStr" s="1"><is><t>Item Ringkasan</t></is></c>' +
+        '<c r="B1" t="inlineStr" s="1"><is><t>Nilai</t></is></c>' +
+        '</row>';
+
+      summaryData.forEach((pair, idx) => {
+        const rn = idx + 2;
+        const valCell = typeof pair[1] === 'number'
+          ? `<c r="B${rn}"><v>${safeNum(pair[1])}</v></c>`
+          : `<c r="B${rn}" t="inlineStr"><is><t>${escapeXml(pair[1])}</t></is></c>`;
+        sumRowsXml += `<row r="${rn}">` +
+          `<c r="A${rn}" t="inlineStr"><is><t>${escapeXml(pair[0])}</t></is></c>` +
+          valCell +
+          `</row>`;
+      });
+
+      const sheet2Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews><sheetView workbookViewId="0"/></sheetViews>
+  <cols>
+    <col min="1" max="1" width="32" customWidth="1"/>
+    <col min="2" max="2" width="38" customWidth="1"/>
+  </cols>
+  <sheetData>${sumRowsXml}</sheetData>
+</worksheet>`;
+
+      // 3. Grafik Native Excel (Reference RPM & Actual RPM vs Waktu (detik))
+      const chartXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:chart>
+    <c:title>
+      <c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1200" b="1"/><a:t>Rekaman GASVOL: Reference RPM &amp; Actual RPM vs Waktu (detik)</a:t></a:r></a:p></c:rich></c:tx>
+      <c:overlay val="0"/>
+    </c:title>
+    <c:plotArea>
+      <c:layout/>
+      <c:scatterChart>
+        <c:scatterStyle val="lineMarker"/>
+        <c:varyColors val="0"/>
+        <c:ser>
+          <c:idx val="0"/><c:order val="0"/>
+          <c:tx><c:strRef><c:f>'${sheet1Name}'!$E$1</c:f></c:strRef></c:tx>
+          <c:spPr><a:ln w="25400"><a:solidFill><a:srgbClr val="06B6D4"/></a:solidFill></a:ln></c:spPr>
+          <c:marker><c:symbol val="circle"/><c:size val="4"/></c:marker>
+          <c:xVal><c:numRef><c:f>'${sheet1Name}'!$C$2:$C$${lastRow}</c:f></c:numRef></c:xVal>
+          <c:yVal><c:numRef><c:f>'${sheet1Name}'!$E$2:$E$${lastRow}</c:f></c:numRef></c:yVal>
+          <c:smooth val="0"/>
+        </c:ser>
+        <c:ser>
+          <c:idx val="1"/><c:order val="1"/>
+          <c:tx><c:strRef><c:f>'${sheet1Name}'!$F$1</c:f></c:strRef></c:tx>
+          <c:spPr><a:ln w="25400"><a:solidFill><a:srgbClr val="10B981"/></a:solidFill></a:ln></c:spPr>
+          <c:marker><c:symbol val="circle"/><c:size val="4"/></c:marker>
+          <c:xVal><c:numRef><c:f>'${sheet1Name}'!$C$2:$C$${lastRow}</c:f></c:numRef></c:xVal>
+          <c:yVal><c:numRef><c:f>'${sheet1Name}'!$F$2:$F$${lastRow}</c:f></c:numRef></c:yVal>
+          <c:smooth val="0"/>
+        </c:ser>
+        <c:axId val="2001"/><c:axId val="2002"/>
+      </c:scatterChart>
+      <c:valAx>
+        <c:axId val="2001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>
+        <c:majorGridlines/>
+        <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1000" b="1"/><a:t>Waktu (detik)</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+        <c:tickLblPos val="nextTo"/><c:crossAx val="2002"/><c:crosses val="autoZero"/>
+      </c:valAx>
+      <c:valAx>
+        <c:axId val="2002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/>
+        <c:majorGridlines/>
+        <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1000" b="1"/><a:t>RPM</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+        <c:tickLblPos val="nextTo"/><c:crossAx val="2001"/><c:crosses val="autoZero"/>
+      </c:valAx>
+    </c:plotArea>
+    <c:legend><c:legendPos val="t"/><c:overlay val="0"/></c:legend>
+    <c:plotVisOnly val="1"/>
+  </c:chart>
+</c:chartSpace>`;
+
+      const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">
+  <xdr:twoCellAnchor>
+    <xdr:from><xdr:col>25</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+    <xdr:to><xdr:col>37</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>22</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+    <xdr:graphicFrame macro="">
+      <xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Chart Rekaman"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>
+      <xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>
+      <a:graphic>
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+          <c:chart r:id="rId1"/>
+        </a:graphicData>
+      </a:graphic>
+    </xdr:graphicFrame>
+    <xdr:clientData/>
+  </xdr:twoCellAnchor>
+</xdr:wsDr>`;
+
+      const files = [
+        {
+          name: '[Content_Types].xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>
+  <Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>
+</Types>`
+        },
+        {
+          name: '_rels/.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`
+        },
+        {
+          name: 'xl/workbook.xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="${escapeXml(sheet1Name)}" sheetId="1" r:id="rId1"/>
+    <sheet name="${escapeXml(sheet2Name)}" sheetId="2" r:id="rId2"/>
+  </sheets>
+</workbook>`
+        },
+        {
+          name: 'xl/_rels/workbook.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`
+        },
+        {
+          name: 'xl/styles.xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill>
+  </fills>
+  <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="2">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+  </cellXfs>
+</styleSheet>`
+        },
+        { name: 'xl/worksheets/sheet1.xml', content: sheet1Xml },
+        {
+          name: 'xl/worksheets/_rels/sheet1.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`
+        },
+        { name: 'xl/worksheets/sheet2.xml', content: sheet2Xml },
+        { name: 'xl/drawings/drawing1.xml', content: drawingXml },
+        {
+          name: 'xl/drawings/_rels/drawing1.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/>
+</Relationships>`
+        },
+        { name: 'xl/charts/chart1.xml', content: chartXml }
+      ];
+
+      const blob = createZipBlob(files);
+      const fname = `GASVOL_Rekaman_1s_${makeTimestampTag()}.xlsx`;
+      downloadBlob(blob, fname);
+      return fname;
+    }
+
+    /* =========================================================================
        MINI GRAFIK LIVE PID TUNING (CONFIGURATION MODE)
        ========================================================================= */
     function renderPidMiniChart() {
@@ -3175,6 +3728,9 @@
       if (state.calibrating) {
         showToast('Selesaikan proses kalibrasi sebelum memutus koneksi.', 'warning');
         return;
+      }
+      if (state.recording) {
+        stopAutoRecordingAndSave('Koneksi USB-TTL diputus');
       }
       state.connected = false;
       try {
@@ -3439,6 +3995,9 @@
         showToast('Selesaikan kalibrasi terlebih dahulu.', 'warning');
         return;
       }
+      if (state.recording) {
+        stopAutoRecordingAndSave('Mode Simulasi dimatikan');
+      }
       state.simMode = false;
       if (state.sim.timer) {
         clearInterval(state.sim.timer);
@@ -3702,6 +4261,10 @@
       el.btnModeNormal.addEventListener('click', () => switchMode('normal'));
       el.btnModeConfig.addEventListener('click', () => switchMode('config'));
 
+      // Tombol Mulai & Stop Perekaman Otomatis 1 Detik -> .XLSX (Normal Mode)
+      el.btnRecStart.addEventListener('click', startAutoRecording);
+      el.btnRecStop.addEventListener('click', () => stopAutoRecordingAndSave());
+
       // Kontrol Grafik Normal Mode
       el.inputSampleSec.addEventListener('change', applySampleInterval);
       el.inputSampleSec.addEventListener('keydown', (e) => {
@@ -3773,6 +4336,13 @@
       el.btnSetKp.addEventListener('click', () => sendSingleParam('KP'));
 
       el.btnStepKiMinus.addEventListener('click', () => stepPidParam('KI', -0.010, 3));
+      el.btnStepKiPlus.addEventListener('click', () => stepPidParam('KI', 0.010, 3));
+      el.btnSetKi.addEventListener('click', () => sendSingleParam('KI'));
+
+      el.btnStepKdMinus.addEventListener('click', () => stepPidParam('KD', -0.0002, 4));
+      el.btnStepKdPlus.addEventListener('click', () => stepPidParam('KD', 0.0002, 4));
+      el.btnSetKd.addEventListener('click', () => sendSingleParam('KD'));
+
       // 4 Tombol Kalibrasi Otomatis
       el.btnCalVmin.addEventListener('click', () => startCalibration('VMIN'));
       el.btnCalVmax.addEventListener('click', () => startCalibration('VMAX'));
