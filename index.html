@@ -1,0 +1,4412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GASVOL Configurator</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & RESET (100% OFFLINE DARK SLATE INDUSTRIAL DASHBOARD)
+       ========================================================================= */
+    :root {
+      --bg-base: #090e17;
+      --bg-surface: #111827;
+      --bg-card: #162033;
+      --bg-input: #0b1220;
+      --bg-hover: #1e293b;
+      --border: #25334a;
+      --border-strong: #374863;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.14);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --indigo: #6366f1;
+      --indigo-soft: rgba(99, 102, 241, 0.16);
+
+      /* Warna khusus tombol kalibrasi sesuai spesifikasi */
+      --cal-green: #16a34a;
+      --cal-green-hover: #15803d;
+      --cal-red: #dc2626;
+      --cal-red-glow: rgba(220, 38, 38, 0.35);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", Consolas, "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================================
+       APP SHELL & HEADER
+       ========================================================================= */
+    .app-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .header-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo-wrap {
+      height: 46px;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand-logo-svg {
+      height: 32px;
+      width: auto;
+      display: block;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge-disconnected {
+      background: rgba(100, 116, 139, 0.16);
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
+    }
+
+    .badge-connected {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .badge-sim {
+      background: var(--indigo-soft);
+      color: #a5b4fc;
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+
+    /* =========================================================================
+       MODE SWITCHER (TEPAT 2 TOMBOL UTAMA)
+       ========================================================================= */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(6, 182, 212, 0.1));
+      color: var(--cyan);
+      border-color: rgba(6, 182, 212, 0.55);
+      box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.2) inset;
+    }
+
+    .mode-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* =========================================================================
+       BUTTONS & BANNERS
+       ========================================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-hover);
+      border-color: #4b5e7c;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(20%);
+    }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: #03151c;
+      border-color: var(--cyan);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #22d3ee;
+      border-color: #22d3ee;
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #021a10;
+      border-color: var(--emerald);
+    }
+
+    .btn-emerald:hover:not(:disabled) {
+      background: #34d399;
+    }
+
+    .btn-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: rgba(245, 158, 11, 0.24);
+    }
+
+    .btn-rose {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .btn-rose:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.24);
+    }
+
+    .btn-indigo {
+      background: var(--indigo-soft);
+      color: #c7d2fe;
+      border-color: rgba(99, 102, 241, 0.45);
+    }
+
+    .btn-indigo:hover:not(:disabled) {
+      background: rgba(99, 102, 241, 0.28);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.76rem;
+    }
+
+    .warning-banner {
+      background: var(--rose-soft);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      border-radius: var(--radius-md);
+      padding: 11px 16px;
+      color: #fecdd3;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+
+    .warning-banner.show {
+      display: flex;
+    }
+
+    /* Bar Kontrol Simulasi */
+    .sim-bar {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.18), rgba(6, 182, 212, 0.12));
+      border: 1px solid rgba(99, 102, 241, 0.45);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .sim-bar.show {
+      display: flex;
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .sim-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .sim-item input[type="range"] {
+      width: 180px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .sim-dir-btn.active-dir {
+      box-shadow: 0 0 0 2px var(--text-primary);
+    }
+
+    /* =========================================================================
+       MODE SECTIONS
+       ========================================================================= */
+    .mode-view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .mode-view.active {
+      display: flex;
+    }
+
+    /* =========================================================================
+       NORMAL MODE: BAR PEREKAMAN DATA OTOMATIS (1 DETIK -> .XLSX)
+       ========================================================================= */
+    .recorder-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .recorder-bar.is-recording {
+      border-color: rgba(244, 63, 94, 0.7);
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.16), var(--shadow);
+    }
+
+    .rec-info-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+
+    .rec-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: rgba(100, 116, 139, 0.16);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .rec-status-pill.recording {
+      background: var(--rose-soft);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+
+    .rec-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .rec-status-pill.recording .rec-dot {
+      background: var(--rose);
+      animation: pulseRecDot 1s infinite;
+    }
+
+    @keyframes pulseRecDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .rec-counter {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .rec-hint {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .rec-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =========================================================================
+       NORMAL MODE: 5 KARTU TELEMETRI
+       ========================================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: var(--border-strong);
+    }
+
+    .kpi-card.c-emerald::before { background: var(--emerald); }
+    .kpi-card.c-cyan::before { background: var(--cyan); }
+    .kpi-card.c-amber::before { background: var(--amber); }
+    .kpi-card.c-rose::before { background: var(--rose); }
+    .kpi-card.c-indigo::before { background: var(--indigo); }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.7rem;
+      font-weight: 700;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .kpi-unit {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .dir-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 14px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      width: fit-content;
+      border: 1px solid transparent;
+    }
+
+    .dir-stop {
+      background: rgba(148, 163, 184, 0.15);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .dir-forward {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .dir-reverse {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    /* =========================================================================
+       PANEL & GRAFIK SVG INTERAKTIF
+       ========================================================================= */
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .select-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .sample-interval-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .sample-interval-wrap:focus-within {
+      border-color: var(--cyan);
+    }
+
+    .sample-input {
+      width: 62px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-strong);
+      color: var(--cyan);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 1px 2px;
+      outline: none;
+    }
+
+    .sample-input:focus {
+      border-bottom-color: var(--cyan);
+    }
+
+    .axis-controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .axis-controls-grid { grid-template-columns: 1fr; }
+    }
+
+    .axis-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .axis-box-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .checkbox-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+
+    .chk-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .svg-chart-container {
+      width: 100%;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    #liveSvgChart {
+      display: block;
+      width: 100%;
+      height: 390px;
+    }
+
+    /* =========================================================================
+       CONFIGURATION MODE: MONITOR STRIP & 4 TOMBOL KALIBRASI
+       ========================================================================= */
+    .monitor-strip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 1120px) {
+      .monitor-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .monitor-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .strip-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(11, 18, 32, 0.55);
+      border: 1px solid var(--border);
+    }
+
+    .strip-item.err-ok {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .strip-item.err-warn {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.1);
+    }
+
+    .strip-item.err-high {
+      border-color: rgba(244, 63, 94, 0.65);
+      background: rgba(244, 63, 94, 0.12);
+    }
+
+    .strip-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .strip-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .strip-sub {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       LIVE PID TUNING & ERROR MONITOR PANEL
+       ========================================================================= */
+    .pid-tuning-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1024px) {
+      .pid-tuning-layout { grid-template-columns: 1fr; }
+    }
+
+    .pid-monitor-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pid-hero-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pid-big-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pid-big-pct {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 2.05rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .pid-big-rpm {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .pid-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .pid-status-idle {
+      background: rgba(100, 116, 139, 0.16);
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
+    }
+
+    .pid-status-stable {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .pid-status-warn {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .pid-status-high {
+      background: var(--rose-soft);
+      color: var(--rose);
+      border-color: rgba(244, 63, 94, 0.5);
+    }
+
+    .pid-stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.78rem;
+    }
+
+    .pid-stat-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .pid-stat-item span:first-child {
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .pid-stat-item span:last-child {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .pid-chart-toggle {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .pid-toggle-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .pid-toggle-btn.active {
+      background: var(--cyan);
+      color: #03151c;
+    }
+
+    .mini-svg-wrap {
+      width: 100%;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    #pidMiniSvgChart {
+      display: block;
+      width: 100%;
+      height: 225px;
+    }
+
+    .pid-stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-step {
+      width: 34px;
+      height: 36px;
+      padding: 0;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .btn-set-inline {
+      height: 36px;
+      padding: 0 12px;
+      flex-shrink: 0;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 1120px) {
+      .cal-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .cal-grid { grid-template-columns: 1fr; }
+    }
+
+    .cal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cal-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #ffffff;
+      background-color: var(--cal-green);
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.12s ease, box-shadow 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .cal-btn:hover:not(:disabled) {
+      background-color: var(--cal-green-hover);
+      transform: translateY(-1px);
+    }
+
+    .cal-btn.cal-active {
+      background-color: var(--cal-red) !important;
+      box-shadow: 0 0 0 3px var(--cal-red-glow);
+      animation: pulseRed 1.2s infinite;
+      opacity: 1 !important;
+      filter: none !important;
+      cursor: wait !important;
+    }
+
+    .cal-btn:disabled:not(.cal-active) {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(25%);
+    }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.18); }
+    }
+
+    .cal-desc {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .cal-progress-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cal-progress-box.show {
+      display: flex;
+      border-color: rgba(220, 38, 38, 0.65);
+    }
+
+    .cal-progress-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ef4444, #f59e0b);
+      transition: width 0.1s linear;
+    }
+
+    .cal-progress-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================================
+       CONFIGURATION MODE: FORM PARAMETER GRID
+       ========================================================================= */
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 1050px) {
+      .param-grid { grid-template-columns: 1fr; }
+    }
+
+    .param-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .param-card-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.79rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .field-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .param-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      padding: 8px 46px 8px 10px;
+      outline: none;
+    }
+
+    .param-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .param-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .input-unit {
+      position: absolute;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .config-actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    /* =========================================================================
+       KONSOL SERIAL RINGKAS (COLLAPSIBLE)
+       ========================================================================= */
+    .console-body {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .console-body.open {
+      display: flex;
+    }
+
+    .console-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      height: 185px;
+      overflow-y: auto;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .log-line {
+      display: flex;
+      gap: 8px;
+      word-break: break-all;
+    }
+
+    .log-time { color: var(--text-muted); flex-shrink: 0; }
+    .log-tx { color: var(--cyan); font-weight: 700; flex-shrink: 0; }
+    .log-rx { color: var(--emerald); font-weight: 700; flex-shrink: 0; }
+    .log-sys { color: var(--amber); font-weight: 700; flex-shrink: 0; }
+    .log-err { color: var(--rose); font-weight: 700; flex-shrink: 0; }
+
+    .console-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .console-input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      padding: 8px 12px;
+      outline: none;
+    }
+
+    .console-input:focus {
+      border-color: var(--cyan);
+    }
+
+    /* =========================================================================
+       TOAST & MODAL
+       ========================================================================= */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 1500;
+      max-width: 380px;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--cyan);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      box-shadow: var(--shadow);
+      animation: toastIn 0.2s ease-out;
+    }
+
+    .toast.success { border-left-color: var(--emerald); }
+    .toast.warning { border-left-color: var(--amber); }
+    .toast.error { border-left-color: var(--rose); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(18px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    .modal-body {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* =========================================================================
+       FOOTER CREDITS ("Made By:" + LOGO JN)
+       ========================================================================= */
+    .app-footer {
+      margin-top: 6px;
+      padding: 18px 16px 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .footer-made-by {
+      font-size: 0.84rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .footer-logo-jn {
+      height: 38px;
+      width: auto;
+      max-width: 100%;
+      color: var(--text-primary);
+      opacity: 0.92;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .footer-logo-jn:hover {
+      opacity: 1;
+      transform: scale(1.03);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ==================== HEADER UTAMA ==================== -->
+    <header class="header-bar">
+      <div class="brand-group">
+        <div class="brand-logo-wrap" aria-label="Logo GASVOL">
+          <svg class="brand-logo-svg" viewBox="0 0 386 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo GASVOL">
+            <defs>
+              <clipPath id="gasvolOrbClip">
+                <circle cx="283" cy="50" r="40.5" />
+              </clipPath>
+              <linearGradient id="gasvolGreenBlade" gradientUnits="userSpaceOnUse" x1="-4" y1="-14" x2="31" y2="-21">
+                <stop offset="0%" stop-color="#065a1e" />
+                <stop offset="60%" stop-color="#117c2f" />
+                <stop offset="100%" stop-color="#a8d5b4" />
+              </linearGradient>
+              <linearGradient id="gasvolRedBlade" gradientUnits="userSpaceOnUse" x1="-4" y1="-14" x2="31" y2="-21">
+                <stop offset="0%" stop-color="#a80a0a" />
+                <stop offset="60%" stop-color="#dc2626" />
+                <stop offset="100%" stop-color="#f6b6b6" />
+              </linearGradient>
+              <radialGradient id="gasvolStarGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" />
+                <stop offset="45%" stop-color="#ffd9d9" />
+                <stop offset="85%" stop-color="#e25555" />
+                <stop offset="100%" stop-color="#c81e1e" />
+              </radialGradient>
+            </defs>
+
+            <!-- Teks GASV -->
+            <text x="235" y="79" text-anchor="end" font-family="'Arial Black', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="76" letter-spacing="-1.5" fill="#0b6b28">GASV</text>
+
+            <!-- Emblem Turbin Huruf O -->
+            <circle cx="283" cy="50" r="42.5" fill="#ffffff" stroke="#0c6e29" stroke-width="1.8" />
+            <g clip-path="url(#gasvolOrbClip)">
+              <g transform="translate(283 50)">
+                <path d="M -4.2,-10.5 C -11,-24 4,-38.5 31,-21 C 17,-25 9,-21 3.6,-10.5 Z" fill="url(#gasvolGreenBlade)" transform="rotate(0)" />
+                <path d="M -4.2,-10.5 C -11,-24 4,-38.5 31,-21 C 17,-25 9,-21 3.6,-10.5 Z" fill="url(#gasvolRedBlade)"   transform="rotate(45)" />
+                <path d="M -4.2,-10.5 C -11,-24 4,-38.5 31,-21 C 17,-25 9,-21 3.6,-10.5 Z" fill="url(#gasvolGreenBlade)" transform="rotate(90)" />
+                <path d="M -4.2,-10.5 C -11,-24 4,-38.5 31,-21 C 17,-25 9,-21 3.6,-10.5 Z" fill="url(#gasvolRedBlade)"   transform="rotate(135)" />
+                <path d="M -4.2,-10.5 C -11,-24 4,-38.5 31,-21 C 17,-25 9,-21 3.6,-10.5 Z" fill="url(#gasvolGreenBlade)" transform="rotate(180)" />
+                <path d="M -4.2,-10.5 C -11,-24 4,-38.5 31,-21 C 17,-25 9,-21 3.6,-10.5 Z" fill="url(#gasvolRedBlade)"   transform="rotate(225)" />
+                <path d="M -4.2,-10.5 C -11,-24 4,-38.5 31,-21 C 17,-25 9,-21 3.6,-10.5 Z" fill="url(#gasvolGreenBlade)" transform="rotate(270)" />
+                <path d="M -4.2,-10.5 C -11,-24 4,-38.5 31,-21 C 17,-25 9,-21 3.6,-10.5 Z" fill="url(#gasvolRedBlade)"   transform="rotate(315)" />
+                <!-- Bintang Tengah 8 Sudut -->
+                <polygon points="0,-13.5 2.76,-6.65 9.55,-9.55 6.65,-2.76 13.5,0 6.65,2.76 9.55,9.55 2.76,6.65 0,13.5 -2.76,6.65 -9.55,9.55 -6.65,2.76 -13.5,0 -6.65,-2.76 -9.55,-9.55 -2.76,-6.65" fill="url(#gasvolStarGlow)" stroke="#ffffff" stroke-width="1.3" stroke-linejoin="round" />
+              </g>
+            </g>
+
+            <!-- Teks L -->
+            <text x="331" y="79" text-anchor="start" font-family="'Arial Black', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-weight="900" font-size="76" fill="#0b6b28">L</text>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">GASVOL Configurator</div>
+          <div class="brand-sub">USART2 • 115200 bps • 8-N-1 • Web Serial API</div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <span id="connBadge" class="badge badge-disconnected">
+          <span class="badge-dot"></span>
+          <span id="connText">Terputus</span>
+        </span>
+        <button id="btnConnect" class="btn btn-primary" data-lockable="true">Hubungkan USB-TTL</button>
+        <button id="btnSimToggle" class="btn btn-indigo" data-lockable="true">Mode Simulasi: Nonaktif</button>
+      </div>
+    </header>
+
+    <!-- Peringatan jika Web Serial tidak didukung -->
+    <div id="webSerialWarning" class="warning-banner">
+      <strong>Web Serial API tidak tersedia di browser ini.</strong>
+      Gunakan <strong>Google Chrome</strong> atau <strong>Microsoft Edge</strong> untuk koneksi USB-TTL nyata. Anda tetap dapat menguji seluruh fitur secara penuh dengan mengaktifkan <strong>Mode Simulasi</strong>.
+    </div>
+
+    <!-- Bar Kontrol Simulasi (Hanya tampil saat Mode Simulasi aktif) -->
+    <div id="simBar" class="sim-bar">
+      <div style="font-weight:700; font-size:0.83rem; color:#c7d2fe;">
+        SIMULASI STM32F411CEU6 AKTIF
+      </div>
+      <div class="sim-controls">
+        <label class="sim-item">
+          <span>Tegangan Throttle PB0:</span>
+          <input type="range" id="simVoltSlider" min="0.50" max="3.00" step="0.01" value="1.65">
+          <span id="simVoltVal" class="mono" style="width:54px; font-weight:700; color:var(--cyan);">1.65 V</span>
+        </label>
+        <div class="sim-item">
+          <span>Arah Motor:</span>
+          <button id="simDirStop" class="btn btn-sm sim-dir-btn">STOP</button>
+          <button id="simDirFwd" class="btn btn-sm btn-emerald sim-dir-btn active-dir">FORWARD</button>
+          <button id="simDirRev" class="btn btn-sm btn-amber sim-dir-btn">REVERSE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 2 TOMBOL PERPINDAHAN MODE UTAMA ==================== -->
+    <nav class="mode-switcher" aria-label="Pemilihan Mode Utama">
+      <button id="btnModeNormal" class="mode-btn active" data-lockable="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+        Normal Mode
+      </button>
+      <button id="btnModeConfig" class="mode-btn" data-lockable="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        Configuration Mode
+      </button>
+    </nav>
+
+    <!-- =========================================================================
+         FITUR 1: NORMAL MODE
+         ========================================================================= -->
+    <main id="viewNormal" class="mode-view active">
+
+      <!-- Bar Perekaman Data Otomatis Tiap 1 Detik -> Auto-Save .XLSX -->
+      <section id="recorderBar" class="recorder-bar" aria-label="Perekaman Data Otomatis 1 Detik">
+        <div class="rec-info-group">
+          <span id="recStatusPill" class="rec-status-pill">
+            <span class="rec-dot"></span>
+            <span id="recStatusText">Rekam Otomatis: Siap</span>
+          </span>
+          <span id="recCounterInfo" class="rec-counter">00:00 • 0 data</span>
+          <span class="rec-hint">Merekam semua data telemetri &amp; parameter tiap 1 detik, lalu otomatis menyimpan ke <strong>.xlsx</strong> saat Stop ditekan.</span>
+        </div>
+        <div class="rec-actions">
+          <button id="btnRecStart" class="btn btn-emerald" type="button" data-lockable="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+            Mulai
+          </button>
+          <button id="btnRecStop" class="btn btn-rose" type="button" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"></rect></svg>
+            Stop &amp; Simpan (.XLSX)
+          </button>
+        </div>
+      </section>
+
+      <!-- 5 Kartu Telemetri Real-Time -->
+      <section class="kpi-grid" aria-label="Telemetri Real-Time">
+        <div class="kpi-card c-emerald">
+          <div class="kpi-label">Actual RPM</div>
+          <div class="kpi-value"><span id="kpiActRpm">0.0</span><span class="kpi-unit">RPM</span></div>
+        </div>
+        <div class="kpi-card c-cyan">
+          <div class="kpi-label">Reference RPM</div>
+          <div class="kpi-value"><span id="kpiRefRpm">0.0</span><span class="kpi-unit">RPM</span></div>
+        </div>
+        <div class="kpi-card c-indigo">
+          <div class="kpi-label">Arah Motor</div>
+          <div id="kpiDir" class="dir-badge dir-stop">STOP</div>
+        </div>
+        <div class="kpi-card c-amber">
+          <div class="kpi-label">Duty Cycle PWM</div>
+          <div class="kpi-value"><span id="kpiDuty">0.0</span><span class="kpi-unit">%</span></div>
+        </div>
+        <div class="kpi-card c-rose">
+          <div class="kpi-label">PID Error</div>
+          <div class="kpi-value"><span id="kpiErrPid">0.0</span><span class="kpi-unit">%</span></div>
+          <div id="kpiErrRpm" class="strip-sub">0.0 RPM</div>
+        </div>
+      </section>
+
+      <!-- Panel Grafik Interaktif SVG Murni -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span>Grafik Telemetri Interaktif (SVG &amp; Excel .XLSX)</span>
+            <span id="chartSampleInfo" class="badge badge-disconnected mono" style="font-size:0.72rem; padding:3px 10px;">Sampling: 10 dtk • 0 sampel</span>
+          </div>
+          <div class="toolbar-group">
+            <label class="sample-interval-wrap" for="inputSampleSec" title="Atur interval pengambilan sampel grafik (0.1 - 3600 detik)">
+              <span>Sampling:</span>
+              <input type="number" id="inputSampleSec" class="sample-input mono" min="0.1" max="3600" step="0.5" value="10">
+              <span>dtk</span>
+            </label>
+            <select id="selPlotStyle" class="select-input" title="Gaya Plot">
+              <option value="line">Gaya: Garis</option>
+              <option value="scatter">Gaya: Titik (Scatter)</option>
+              <option value="both">Gaya: Garis + Titik</option>
+            </select>
+            <select id="selSvgTheme" class="select-input" title="Tema Ekspor SVG">
+              <option value="light">Ekspor SVG: Latar Putih (Laporan)</option>
+              <option value="dark">Ekspor SVG: Latar Gelap</option>
+            </select>
+            <button id="btnExportSvg" class="btn btn-sm btn-emerald">Simpan (.SVG)</button>
+            <button id="btnExportXlsx" class="btn btn-sm btn-primary">Simpan (.XLSX)</button>
+            <button id="btnChartPause" class="btn btn-sm">Pause</button>
+            <button id="btnChartReset" class="btn btn-sm btn-rose">Reset Grafik</button>
+          </div>
+        </div>
+
+        <!-- Kontrol Checkbox Sumbu X (Mutually Exclusive) & Sumbu Y (Multi) -->
+        <div class="axis-controls-grid">
+          <div class="axis-box">
+            <div class="axis-box-title">Sumbu X (Pilih 1 Parameter)</div>
+            <div class="checkbox-wrap" id="xAxisCheckboxes">
+              <label class="chk-item"><input type="checkbox" class="chk-x" value="time" checked> Waktu (detik)</label>
+              <label class="chk-item"><input type="checkbox" class="chk-x" value="timeMin"> Waktu (menit)</label>
+              <label class="chk-item"><input type="checkbox" class="chk-x" value="refRpm"> Reference RPM</label>
+              <label class="chk-item"><input type="checkbox" class="chk-x" value="actRpm"> Actual RPM</label>
+              <label class="chk-item"><input type="checkbox" class="chk-x" value="duty"> Duty Cycle PWM (%)</label>
+              <label class="chk-item"><input type="checkbox" class="chk-x" value="errPid"> PID Error (%)</label>
+              <label class="chk-item"><input type="checkbox" class="chk-x" value="dirNum"> Arah Motor (-1/0/+1)</label>
+            </div>
+          </div>
+
+          <div class="axis-box">
+            <div class="axis-box-title">Sumbu Y (Bisa Centang 1 atau Lebih)</div>
+            <div class="checkbox-wrap" id="yAxisCheckboxes">
+              <label class="chk-item"><input type="checkbox" class="chk-y" value="actRpm" checked><span class="swatch" style="background:#10b981;"></span> Actual RPM</label>
+              <label class="chk-item"><input type="checkbox" class="chk-y" value="refRpm" checked><span class="swatch" style="background:#06b6d4;"></span> Reference RPM</label>
+              <label class="chk-item"><input type="checkbox" class="chk-y" value="duty"><span class="swatch" style="background:#f59e0b;"></span> Duty Cycle PWM (%)</label>
+              <label class="chk-item"><input type="checkbox" class="chk-y" value="errPid"><span class="swatch" style="background:#f43f5e;"></span> PID Error (%)</label>
+              <label class="chk-item"><input type="checkbox" class="chk-y" value="dirNum"><span class="swatch" style="background:#a855f7;"></span> Arah Motor</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wadah Grafik SVG Murni -->
+        <div class="svg-chart-container">
+          <svg id="liveSvgChart" viewBox="0 0 960 390" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+      </section>
+    </main>
+
+    <!-- =========================================================================
+         FITUR 2: CONFIGURATION MODE
+         ========================================================================= -->
+    <main id="viewConfig" class="mode-view">
+
+      <!-- Strip Monitor Real-Time (6 Kartu Termasuk PID Error Dinamis) -->
+      <section class="monitor-strip" aria-label="Monitor Real-Time Konfigurasi">
+        <div class="strip-item">
+          <span class="strip-label">Tegangan PB0</span>
+          <span id="cfgMonVolt" class="strip-val" style="color:var(--cyan);">0.000 V</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-label">Reference RPM</span>
+          <span id="cfgMonRefRpm" class="strip-val" style="color:var(--cyan);">0.0 RPM</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-label">Actual RPM</span>
+          <span id="cfgMonRpm" class="strip-val" style="color:var(--emerald);">0.0 RPM</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-label">Duty Cycle PWM</span>
+          <span id="cfgMonDuty" class="strip-val" style="color:var(--amber);">0.0 %</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-label">Arah Motor</span>
+          <span id="cfgMonDir" class="strip-val" style="color:#cbd5e1;">STOP</span>
+        </div>
+        <div id="cfgMonErrCard" class="strip-item">
+          <span class="strip-label">PID Error</span>
+          <span id="cfgMonErrPct" class="strip-val">0.0 %</span>
+          <span id="cfgMonErrRpm" class="strip-sub">0.0 RPM</span>
+        </div>
+      </section>
+
+      <!-- Panel Khusus: Live PID Tuning & Error Monitor -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Live PID Tuning &amp; Error Monitor</div>
+          <div class="toolbar-group">
+            <div class="pid-chart-toggle" role="tablist" aria-label="Mode Grafik Tuning PID">
+              <button id="btnPidChartErr" class="pid-toggle-btn active" type="button">Grafik PID Error (%)</button>
+              <button id="btnPidChartRpm" class="pid-toggle-btn" type="button">Grafik Ref vs Actual RPM</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pid-tuning-layout">
+          <!-- Kiri: Angka Besar Error, Statistik, & Mini Grafik Live SVG -->
+          <div class="pid-monitor-box">
+            <div class="pid-hero-row">
+              <div class="pid-big-readout">
+                <div>
+                  <div class="strip-label">PID Error Real-Time</div>
+                  <div id="pidHeroPct" class="pid-big-pct" style="color:var(--emerald);">0.0%</div>
+                </div>
+                <div>
+                  <div class="strip-label">Error (Ref - Act)</div>
+                  <div id="pidHeroRpm" class="pid-big-rpm">0.0 RPM</div>
+                </div>
+              </div>
+              <span id="pidStabilityBadge" class="pid-status-pill pid-status-idle">Idle</span>
+            </div>
+
+            <div class="pid-stats-row">
+              <div class="pid-stat-group">
+                <div class="pid-stat-item"><span>Max |Error|:</span><span id="pidStatMax">0.0%</span></div>
+                <div class="pid-stat-item"><span>Rata-rata |Error|:</span><span id="pidStatAvg">0.0%</span></div>
+              </div>
+              <button id="btnResetPidStats" class="btn btn-sm" type="button">Reset Statistik</button>
+            </div>
+
+            <div class="mini-svg-wrap">
+              <svg id="pidMiniSvgChart" viewBox="0 0 640 225" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+          </div>
+
+          <!-- Kanan: Kontrol Cepat Kp, Ki, Kd dengan tombol step - / + & Set -->
+          <div class="param-card" style="justify-content:space-between;">
+            <div class="param-card-title">
+              <span>Live Tuning Gain PID</span>
+              <span class="mono" style="font-size:0.72rem; color:var(--text-muted);">TIM4 1 kHz</span>
+            </div>
+
+            <div class="field-row">
+              <label class="field-label" for="p_KP"><span>Kp (Proporsional)</span><span class="field-tag">KP • step 0.005</span></label>
+              <div class="pid-stepper-row">
+                <button id="btnStepKpMinus" class="btn btn-step" type="button" data-lockable="true">−</button>
+                <div class="input-wrap" style="flex:1;">
+                  <input type="number" id="p_KP" class="param-input" step="0.005" min="0" max="10" value="0.030" data-lockable="true">
+                  <span class="input-unit">gain</span>
+                </div>
+                <button id="btnStepKpPlus" class="btn btn-step" type="button" data-lockable="true">+</button>
+                <button id="btnSetKp" class="btn btn-primary btn-set-inline" type="button" data-lockable="true">Set</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field-label" for="p_KI"><span>Ki (Integral)</span><span class="field-tag">KI • step 0.010</span></label>
+              <div class="pid-stepper-row">
+                <button id="btnStepKiMinus" class="btn btn-step" type="button" data-lockable="true">−</button>
+                <div class="input-wrap" style="flex:1;">
+                  <input type="number" id="p_KI" class="param-input" step="0.01" min="0" max="20" value="0.150" data-lockable="true">
+                  <span class="input-unit">gain</span>
+                </div>
+                <button id="btnStepKiPlus" class="btn btn-step" type="button" data-lockable="true">+</button>
+                <button id="btnSetKi" class="btn btn-primary btn-set-inline" type="button" data-lockable="true">Set</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field-label" for="p_KD"><span>Kd (Derivatif)</span><span class="field-tag">KD • step 0.0002</span></label>
+              <div class="pid-stepper-row">
+                <button id="btnStepKdMinus" class="btn btn-step" type="button" data-lockable="true">−</button>
+                <div class="input-wrap" style="flex:1;">
+                  <input type="number" id="p_KD" class="param-input" step="0.0002" min="0" max="1" value="0.0005" data-lockable="true">
+                  <span class="input-unit">gain</span>
+                </div>
+                <button id="btnStepKdPlus" class="btn btn-step" type="button" data-lockable="true">+</button>
+                <button id="btnSetKd" class="btn btn-primary btn-set-inline" type="button" data-lockable="true">Set</button>
+              </div>
+            </div>
+
+            <div style="font-size:0.74rem; color:var(--text-secondary); line-height:1.45; border-top:1px solid var(--border); padding-top:8px;">
+              <strong>Tips Tuning Cepat:</strong> Klik <strong>−</strong> / <strong>+</strong> untuk langsung mengirim gain baru ke RAM STM32 sambil memantau respon grafik PID Error &amp; RPM di samping.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bagian Kalibrasi Otomatis (4 Tombol Hijau -> Merah + Lockout Penuh) -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Kalibrasi Otomatis (Auto-Calibration)</div>
+          <span id="cfgMonStatus" class="mono" style="font-size:0.78rem; color:var(--text-secondary);">
+            Status: Siap (Idle) • Hijau = Siap • Merah = Berjalan (Semua tombol terkunci)
+          </span>
+        </div>
+
+        <div class="cal-grid">
+          <!-- Tombol 1: Vmin -->
+          <div class="cal-card">
+            <button id="btnCalVmin" class="cal-btn" data-lockable="true">Kalibrasi Vmin Throttle</button>
+            <div class="cal-desc">
+              Lepas tuas gas (posisi 0%). Membaca tegangan PB0 selama <strong>10 detik</strong> lalu otomatis memperbarui parameter <strong>Vmin Throttle</strong>.
+            </div>
+          </div>
+
+          <!-- Tombol 2: Vmax -->
+          <div class="cal-card">
+            <button id="btnCalVmax" class="cal-btn" data-lockable="true">Kalibrasi Vmax Throttle</button>
+            <div class="cal-desc">
+              Tarik penuh tuas gas (posisi 100%). Membaca tegangan PB0 selama <strong>10 detik</strong> lalu otomatis memperbarui parameter <strong>Vmax Throttle</strong>.
+            </div>
+          </div>
+
+          <!-- Tombol 3: RPM Max -->
+          <div class="cal-card">
+            <button id="btnCalRpmMax" class="cal-btn" data-lockable="true">Kalibrasi RPM Max</button>
+            <div class="cal-desc">
+              Menaikkan Duty PWM bertahap <strong>0% → 95% (Open-Loop tanpa PID)</strong>, menahan 95% selama <strong>10 detik</strong>, dan mencatat <strong>RPM Max</strong>.
+            </div>
+          </div>
+
+          <!-- Tombol 4: Pair Poles -->
+          <div class="cal-card">
+            <button id="btnCalPolePairs" class="cal-btn" data-lockable="true">Kalibrasi Pair Poles</button>
+            <div class="cal-desc">
+              Motor bebas putar (PWM OFF). Anda diberi waktu <strong>10 detik</strong> untuk memutar motor secara manual <strong>1 putaran penuh (360°)</strong> guna menghitung <strong>Pair Poles</strong> otomatis.
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Bar & Countdown Kalibrasi Aktif -->
+        <div id="calProgressBox" class="cal-progress-box">
+          <div class="cal-progress-top">
+            <span id="calPhaseText" style="color:#fca5a5;">Kalibrasi berjalan...</span>
+            <span id="calTimerText" class="mono" style="color:#fbbf24; font-size:1rem;">10.0 s</span>
+          </div>
+          <div class="progress-track">
+            <div id="calProgressFill" class="progress-fill"></div>
+          </div>
+          <div id="calMetaText" class="cal-progress-meta mono"></div>
+        </div>
+      </section>
+
+      <!-- Bagian Pengaturan Parameter -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Pengaturan Parameter Throttle, PWM, &amp; Motor</div>
+        </div>
+
+        <div class="param-grid">
+          <!-- Kartu 1: Throttle & PWM -->
+          <div class="param-card">
+            <div class="param-card-title">
+              <span>Throttle &amp; PWM</span>
+              <span class="mono" style="font-size:0.72rem; color:var(--text-muted);">ADC1 PB0</span>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_VMIN"><span>Vmin Throttle</span><span class="field-tag">VMIN</span></label>
+              <div class="input-wrap">
+                <input type="number" id="p_VMIN" class="param-input" step="0.005" min="0.10" max="2.50" value="0.800" data-lockable="true">
+                <span class="input-unit">V</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_VMAX"><span>Vmax Throttle</span><span class="field-tag">VMAX</span></label>
+              <div class="input-wrap">
+                <input type="number" id="p_VMAX" class="param-input" step="0.005" min="1.00" max="3.30" value="2.500" data-lockable="true">
+                <span class="input-unit">V</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_MAXDUTY"><span>Max Duty Cycle</span><span class="field-tag">MAXDUTY</span></label>
+              <div class="input-wrap">
+                <input type="number" id="p_MAXDUTY" class="param-input" step="0.5" min="10" max="95.0" value="95.0" data-lockable="true">
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kartu 2: Motor & Soft-Start -->
+          <div class="param-card">
+            <div class="param-card-title">
+              <span>Motor &amp; Soft-Start</span>
+              <span class="mono" style="font-size:0.72rem; color:var(--text-muted);">TIM1/2/5</span>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_POLEPAIRS"><span>Jumlah Pair Poles (1 Putaran)</span><span class="field-tag">POLEPAIRS</span></label>
+              <div class="pid-stepper-row">
+                <button id="btnStepPoleMinus" class="btn btn-step" type="button" data-lockable="true">−</button>
+                <div class="input-wrap" style="flex:1;">
+                  <input type="number" id="p_POLEPAIRS" class="param-input" step="1" min="1" max="64" value="4" data-lockable="true">
+                  <span class="input-unit">pair</span>
+                </div>
+                <button id="btnStepPolePlus" class="btn btn-step" type="button" data-lockable="true">+</button>
+                <button id="btnSetPolePairs" class="btn btn-primary btn-set-inline" type="button" data-lockable="true">Set</button>
+              </div>
+              <div id="poleTransHint" class="strip-sub">1 putaran penuh = 24 transisi sensor Hall (6 × 4 Pair Poles)</div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_MAXRPM"><span>RPM Max</span><span class="field-tag">MAXRPM</span></label>
+              <div class="input-wrap">
+                <input type="number" id="p_MAXRPM" class="param-input" step="10" min="100" max="20000" value="3000.0" data-lockable="true">
+                <span class="input-unit">RPM</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_SSDUTY"><span>Soft-Start Max Duty</span><span class="field-tag">SSDUTY</span></label>
+              <div class="input-wrap">
+                <input type="number" id="p_SSDUTY" class="param-input" step="1" min="5" max="50" value="20.0" data-lockable="true">
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_SSDUR"><span>Soft-Start Duration</span><span class="field-tag">SSDUR</span></label>
+              <div class="input-wrap">
+                <input type="number" id="p_SSDUR" class="param-input" step="50" min="100" max="3000" value="500" data-lockable="true">
+                <span class="input-unit">ms</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_STOPRPM"><span>Stop RPM Threshold</span><span class="field-tag">STOPRPM</span></label>
+              <div class="input-wrap">
+                <input type="number" id="p_STOPRPM" class="param-input" step="0.5" min="0.5" max="100" value="1.0" data-lockable="true">
+                <span class="input-unit">RPM</span>
+              </div>
+            </div>
+            <div class="field-row">
+              <label class="field-label" for="p_DEADUS"><span>Dead-Time</span><span class="field-tag">DEADUS</span></label>
+              <div class="input-wrap">
+                <input type="number" id="p_DEADUS" class="param-input" step="1" min="1" max="5" value="2" data-lockable="true">
+                <span class="input-unit">µs</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Aksi Konfigurasi -->
+        <div class="config-actions-bar">
+          <button id="btnGetCfg" class="btn" data-lockable="true">Baca dari STM32 (GET)</button>
+          <button id="btnSetCfg" class="btn btn-primary" data-lockable="true">Kirim Semua ke RAM (SET)</button>
+          <button id="btnSaveFlash" class="btn btn-amber" data-lockable="true">Simpan ke Flash (SAVE)</button>
+          <button id="btnResetDefault" class="btn btn-rose" data-lockable="true">Reset Default</button>
+          <button id="btnExportPreset" class="btn" data-lockable="true">Ekspor Preset (.json)</button>
+          <button id="btnImportPreset" class="btn" data-lockable="true">Impor Preset (.json)</button>
+          <input type="file" id="presetFileInput" accept=".json" style="display:none;">
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== KONSOL SERIAL RINGKAS (COLLAPSIBLE) ==================== -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Log Konsol Serial (UART TX / RX)</div>
+        <div class="toolbar-group">
+          <label class="chk-item">
+            <input type="checkbox" id="chkHideTelemetry" checked>
+            Sembunyikan Telemetri
+          </label>
+          <button id="btnClearLog" class="btn btn-sm">Clear</button>
+          <button id="btnToggleConsole" class="btn btn-sm">Buka Konsol</button>
+        </div>
+      </div>
+
+      <div id="consoleBody" class="console-body">
+        <div id="consoleBox" class="console-box"></div>
+        <div class="console-input-row">
+          <input type="text" id="manualCmdInput" class="console-input" placeholder="Ketik perintah UART (contoh: GET, SET KP 0.05, SAVE) lalu Enter..." data-lockable="true">
+          <button id="btnSendManual" class="btn btn-sm btn-primary" data-lockable="true">Kirim</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FOOTER MADE BY + LOGO JN ==================== -->
+    <footer class="app-footer" aria-label="Kredit Pembuat">
+      <div class="footer-made-by">Made By:</div>
+      <svg class="footer-logo-jn" viewBox="0 0 315 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo JN">
+        <!-- Sayap kiri -->
+        <rect x="0"   y="34"   width="4.2" height="10"   />
+        <rect x="10"  y="29"   width="4.2" height="20"   />
+        <rect x="20"  y="19.5" width="4.2" height="39"   />
+        <!-- Lengkungan bawah huruf J -->
+        <rect x="30"  y="55.5" width="4.2" height="13.5" />
+        <rect x="40"  y="63"   width="4.2" height="13.5" />
+        <rect x="50"  y="70.5" width="4.2" height="13.5" />
+        <rect x="60"  y="78.5" width="4.2" height="13.5" />
+        <rect x="70"  y="86.5" width="4.2" height="13.5" />
+        <rect x="80"  y="86.5" width="4.2" height="13.5" />
+        <rect x="90"  y="78.5" width="4.2" height="13.5" />
+        <rect x="100" y="70.5" width="4.2" height="13.5" />
+        <!-- Pilar ganda 1 (batang J) -->
+        <rect x="110" y="0"    width="4.2" height="77.5" />
+        <rect x="120" y="0"    width="4.2" height="77.5" />
+        <!-- Pola gelombang tengah -->
+        <rect x="130" y="19.5" width="4.2" height="39"   />
+        <rect x="140" y="29"   width="4.2" height="20"   />
+        <rect x="150" y="34"   width="4.2" height="10"   />
+        <rect x="160" y="29"   width="4.2" height="20"   />
+        <rect x="170" y="19.5" width="4.2" height="39"   />
+        <!-- Pilar ganda 2 (batang kiri N) -->
+        <rect x="180" y="0"    width="4.2" height="77.5" />
+        <rect x="190" y="0"    width="4.2" height="77.5" />
+        <!-- Diagonal huruf N -->
+        <rect x="200" y="11.5" width="4.2" height="13.5" />
+        <rect x="210" y="19.2" width="4.2" height="13.5" />
+        <rect x="220" y="26.9" width="4.2" height="13.5" />
+        <rect x="230" y="34.6" width="4.2" height="13.5" />
+        <rect x="240" y="42.3" width="4.2" height="13.5" />
+        <rect x="250" y="50.0" width="4.2" height="13.5" />
+        <rect x="260" y="57.7" width="4.2" height="13.5" />
+        <!-- Pilar ganda 3 (batang kanan N) -->
+        <rect x="270" y="0"    width="4.2" height="77.5" />
+        <rect x="280" y="0"    width="4.2" height="77.5" />
+        <!-- Sayap kanan -->
+        <rect x="290" y="19.5" width="4.2" height="39"   />
+        <rect x="300" y="29"   width="4.2" height="20"   />
+        <rect x="310" y="34"   width="4.2" height="10"   />
+      </svg>
+    </footer>
+
+  </div>
+
+  <!-- Toast & Modal -->
+  <div id="toastContainer" class="toast-container"></div>
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div id="modalTitle" class="modal-title">Konfirmasi</div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-actions">
+        <button id="modalCancel" class="btn">Batal</button>
+        <button id="modalConfirm" class="btn btn-amber">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       DEFINISI PARAMETER, METADATA GRAFIK, & STATE APLIKASI
+       ========================================================================= */
+    const PARAM_KEYS = ['KP', 'KI', 'KD', 'VMIN', 'VMAX', 'MAXDUTY', 'MAXRPM', 'SSDUTY', 'SSDUR', 'STOPRPM', 'DEADUS', 'POLEPAIRS'];
+
+    const DEFAULT_PARAMS = {
+      KP: 0.030,
+      KI: 0.150,
+      KD: 0.0005,
+      VMIN: 0.800,
+      VMAX: 2.500,
+      MAXDUTY: 95.0,
+      MAXRPM: 3000.0,
+      SSDUTY: 20.0,
+      SSDUR: 500,
+      STOPRPM: 1.0,
+      DEADUS: 2,
+      POLEPAIRS: 4
+    };
+
+    const SERIES_META = {
+      time:    { label: 'Waktu (detik)',         unit: 's',   color: '#94a3b8' },
+      timeMin: { label: 'Waktu (menit)',         unit: 'mnt', color: '#94a3b8' },
+      refRpm:  { label: 'Reference RPM',         unit: 'RPM', color: '#06b6d4' },
+      actRpm:  { label: 'Actual RPM',            unit: 'RPM', color: '#10b981' },
+      duty:    { label: 'Duty Cycle PWM (%)',    unit: '%',   color: '#f59e0b' },
+      errPid:  { label: 'PID Error (%)',         unit: '%',   color: '#f43f5e' },
+      dirNum:  { label: 'Arah Motor (-1/0/+1)',  unit: '',    color: '#a855f7' }
+    };
+
+    const state = {
+      mode: 'normal',        // 'normal' | 'config'
+      connected: false,
+      simMode: false,
+      calibrating: false,    // true saat salah satu tombol kalibrasi berwarna MERAH
+      activeCalType: null,   // 'VMIN' | 'VMAX' | 'RPMMAX' | 'POLEPAIRS' | null
+      calTimerId: null,
+      calHallTransitions: 0, // Jumlah transisi Hall live saat CAL POLEPAIRS
+
+      // Web Serial
+      port: null,
+      reader: null,
+      writer: null,
+      readableClosed: null,
+      writableClosed: null,
+      rxBuffer: '',
+
+      // Telemetri terkini
+      live: {
+        actRpm: 0,
+        refRpm: 0,
+        duty: 0,
+        errPid: 0,
+        dir: 'STOP',
+        dirNum: 0,
+        voltage: 0.800
+      },
+
+      // Data Grafik SVG (diambil sesuai interval sampling)
+      chartPaused: false,
+      startTimeMs: null,
+      lastRecordMs: 0,
+      sampleIntervalMs: 10000,
+      records: [],           // { time, timeMin, refRpm, actRpm, duty, errPid, dir, dirNum }
+      maxRecords: 1800,
+
+      // State Perekaman Otomatis 1 Detik -> .XLSX (Normal Mode)
+      recording: false,
+      recTimerId: null,
+      recStartMs: null,
+      recStartIso: '',
+      recRows: [],
+
+      // State Live PID Tuning (Configuration Mode)
+      pidChartMode: 'err',   // 'err' | 'rpm'
+      pidHistory: [],        // { errPid, refRpm, actRpm }
+      pidMaxHistory: 180,
+      pidStats: {
+        maxAbsErr: 0,
+        sumAbsErr: 0,
+        count: 0
+      },
+
+      // State Simulator (Model Fisika Orde-2 Realistis untuk Tuning PID)
+      sim: {
+        timer: null,
+        cfg: { ...DEFAULT_PARAMS },
+        voltPb0: 1.65,
+        dir: 'FORWARD',
+        actRpm: 0,
+        velRpmRate: 0,
+        integral: 0,
+        dFilt: 0,
+        prevRpm: 0,
+        openLoopActive: false,
+        openLoopDuty: 0,
+        truePolePairs: 4
+      }
+    };
+
+    /* =========================================================================
+       REFERENSI DOM
+       ========================================================================= */
+    const el = {
+      connBadge: document.getElementById('connBadge'),
+      connText: document.getElementById('connText'),
+      btnConnect: document.getElementById('btnConnect'),
+      btnSimToggle: document.getElementById('btnSimToggle'),
+      webSerialWarning: document.getElementById('webSerialWarning'),
+      simBar: document.getElementById('simBar'),
+      simVoltSlider: document.getElementById('simVoltSlider'),
+      simVoltVal: document.getElementById('simVoltVal'),
+      simDirStop: document.getElementById('simDirStop'),
+      simDirFwd: document.getElementById('simDirFwd'),
+      simDirRev: document.getElementById('simDirRev'),
+
+      btnModeNormal: document.getElementById('btnModeNormal'),
+      btnModeConfig: document.getElementById('btnModeConfig'),
+      viewNormal: document.getElementById('viewNormal'),
+      viewConfig: document.getElementById('viewConfig'),
+
+      recorderBar: document.getElementById('recorderBar'),
+      recStatusPill: document.getElementById('recStatusPill'),
+      recStatusText: document.getElementById('recStatusText'),
+      recCounterInfo: document.getElementById('recCounterInfo'),
+      btnRecStart: document.getElementById('btnRecStart'),
+      btnRecStop: document.getElementById('btnRecStop'),
+
+      kpiActRpm: document.getElementById('kpiActRpm'),
+      kpiRefRpm: document.getElementById('kpiRefRpm'),
+      kpiDir: document.getElementById('kpiDir'),
+      kpiDuty: document.getElementById('kpiDuty'),
+      kpiErrPid: document.getElementById('kpiErrPid'),
+      kpiErrRpm: document.getElementById('kpiErrRpm'),
+
+      selPlotStyle: document.getElementById('selPlotStyle'),
+      selSvgTheme: document.getElementById('selSvgTheme'),
+      inputSampleSec: document.getElementById('inputSampleSec'),
+      btnExportSvg: document.getElementById('btnExportSvg'),
+      btnExportXlsx: document.getElementById('btnExportXlsx'),
+      btnChartPause: document.getElementById('btnChartPause'),
+      btnChartReset: document.getElementById('btnChartReset'),
+      chartSampleInfo: document.getElementById('chartSampleInfo'),
+      liveSvgChart: document.getElementById('liveSvgChart'),
+
+      cfgMonVolt: document.getElementById('cfgMonVolt'),
+      cfgMonRefRpm: document.getElementById('cfgMonRefRpm'),
+      cfgMonRpm: document.getElementById('cfgMonRpm'),
+      cfgMonDuty: document.getElementById('cfgMonDuty'),
+      cfgMonDir: document.getElementById('cfgMonDir'),
+      cfgMonErrCard: document.getElementById('cfgMonErrCard'),
+      cfgMonErrPct: document.getElementById('cfgMonErrPct'),
+      cfgMonErrRpm: document.getElementById('cfgMonErrRpm'),
+      cfgMonStatus: document.getElementById('cfgMonStatus'),
+
+      btnPidChartErr: document.getElementById('btnPidChartErr'),
+      btnPidChartRpm: document.getElementById('btnPidChartRpm'),
+      pidHeroPct: document.getElementById('pidHeroPct'),
+      pidHeroRpm: document.getElementById('pidHeroRpm'),
+      pidStabilityBadge: document.getElementById('pidStabilityBadge'),
+      pidStatMax: document.getElementById('pidStatMax'),
+      pidStatAvg: document.getElementById('pidStatAvg'),
+      btnResetPidStats: document.getElementById('btnResetPidStats'),
+      pidMiniSvgChart: document.getElementById('pidMiniSvgChart'),
+
+      btnStepKpMinus: document.getElementById('btnStepKpMinus'),
+      btnStepKpPlus: document.getElementById('btnStepKpPlus'),
+      btnSetKp: document.getElementById('btnSetKp'),
+      btnStepKiMinus: document.getElementById('btnStepKiMinus'),
+      btnStepKiPlus: document.getElementById('btnStepKiPlus'),
+      btnSetKi: document.getElementById('btnSetKi'),
+      btnStepKdMinus: document.getElementById('btnStepKdMinus'),
+      btnStepKdPlus: document.getElementById('btnStepKdPlus'),
+      btnSetKd: document.getElementById('btnSetKd'),
+
+      btnCalVmin: document.getElementById('btnCalVmin'),
+      btnCalVmax: document.getElementById('btnCalVmax'),
+      btnCalRpmMax: document.getElementById('btnCalRpmMax'),
+      btnCalPolePairs: document.getElementById('btnCalPolePairs'),
+      btnStepPoleMinus: document.getElementById('btnStepPoleMinus'),
+      btnStepPolePlus: document.getElementById('btnStepPolePlus'),
+      btnSetPolePairs: document.getElementById('btnSetPolePairs'),
+      poleTransHint: document.getElementById('poleTransHint'),
+      calProgressBox: document.getElementById('calProgressBox'),
+      calPhaseText: document.getElementById('calPhaseText'),
+      calTimerText: document.getElementById('calTimerText'),
+      calProgressFill: document.getElementById('calProgressFill'),
+      calMetaText: document.getElementById('calMetaText'),
+
+      btnGetCfg: document.getElementById('btnGetCfg'),
+      btnSetCfg: document.getElementById('btnSetCfg'),
+      btnSaveFlash: document.getElementById('btnSaveFlash'),
+      btnResetDefault: document.getElementById('btnResetDefault'),
+      btnExportPreset: document.getElementById('btnExportPreset'),
+      btnImportPreset: document.getElementById('btnImportPreset'),
+      presetFileInput: document.getElementById('presetFileInput'),
+
+      chkHideTelemetry: document.getElementById('chkHideTelemetry'),
+      btnClearLog: document.getElementById('btnClearLog'),
+      btnToggleConsole: document.getElementById('btnToggleConsole'),
+      consoleBody: document.getElementById('consoleBody'),
+      consoleBox: document.getElementById('consoleBox'),
+      manualCmdInput: document.getElementById('manualCmdInput'),
+      btnSendManual: document.getElementById('btnSendManual'),
+
+      toastContainer: document.getElementById('toastContainer'),
+      modalBackdrop: document.getElementById('modalBackdrop'),
+      modalTitle: document.getElementById('modalTitle'),
+      modalBody: document.getElementById('modalBody'),
+      modalCancel: document.getElementById('modalCancel'),
+      modalConfirm: document.getElementById('modalConfirm')
+    };
+
+    /* =========================================================================
+       TOAST, MODAL, & KONSOL LOG
+       ========================================================================= */
+    function showToast(msg, type = 'info') {
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.textContent = msg;
+      el.toastContainer.appendChild(t);
+      setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transition = 'opacity 0.25s';
+        setTimeout(() => t.remove(), 260);
+      }, 3600);
+    }
+
+    let modalResolver = null;
+    function showModal(title, htmlBody, confirmText = 'Lanjutkan', confirmClass = 'btn-amber') {
+      return new Promise((resolve) => {
+        el.modalTitle.textContent = title;
+        el.modalBody.innerHTML = htmlBody;
+        el.modalConfirm.textContent = confirmText;
+        el.modalConfirm.className = `btn ${confirmClass}`;
+        el.modalBackdrop.classList.add('show');
+        modalResolver = resolve;
+      });
+    }
+
+    el.modalCancel.addEventListener('click', () => {
+      el.modalBackdrop.classList.remove('show');
+      if (modalResolver) modalResolver(false);
+      modalResolver = null;
+    });
+
+    el.modalConfirm.addEventListener('click', () => {
+      el.modalBackdrop.classList.remove('show');
+      if (modalResolver) modalResolver(true);
+      modalResolver = null;
+    });
+
+    function appendLog(dir, text, isTelemetry = false) {
+      if (isTelemetry && el.chkHideTelemetry.checked) return;
+      const now = new Date();
+      const ts = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      const row = document.createElement('div');
+      row.className = 'log-line';
+      const cls = dir === 'TX' ? 'log-tx' : dir === 'RX' ? 'log-rx' : dir === 'ERR' ? 'log-err' : 'log-sys';
+      row.innerHTML = `<span class="log-time">[${ts}]</span><span class="${cls}">${dir}</span><span class="log-msg"></span>`;
+      row.querySelector('.log-msg').textContent = text;
+      el.consoleBox.appendChild(row);
+      while (el.consoleBox.children.length > 220) {
+        el.consoleBox.removeChild(el.consoleBox.firstChild);
+      }
+      el.consoleBox.scrollTop = el.consoleBox.scrollHeight;
+    }
+
+    /* =========================================================================
+       KONTROL UI, MODE SWITCHER, & ATURAN LOCKOUT KALIBRASI
+       ========================================================================= */
+    function switchMode(targetMode) {
+      if (state.calibrating) return;
+      state.mode = targetMode;
+      el.btnModeNormal.classList.toggle('active', targetMode === 'normal');
+      el.btnModeConfig.classList.toggle('active', targetMode === 'config');
+      el.viewNormal.classList.toggle('active', targetMode === 'normal');
+      el.viewConfig.classList.toggle('active', targetMode === 'config');
+      if (targetMode === 'normal') {
+        renderSvgChart(el.liveSvgChart, 'dark');
+      } else {
+        renderPidMiniChart();
+      }
+    }
+
+    function updateLockoutAndConnectionUI() {
+      const linkActive = state.connected || state.simMode;
+      const locked = state.calibrating;
+
+      // Status koneksi badge
+      if (state.connected) {
+        el.connBadge.className = 'badge badge-connected';
+        el.connText.textContent = 'Terhubung (USB-TTL 115200)';
+        el.btnConnect.textContent = 'Putuskan USB-TTL';
+        el.btnConnect.className = 'btn btn-rose';
+      } else if (state.simMode) {
+        el.connBadge.className = 'badge badge-sim';
+        el.connText.textContent = 'Mode Simulasi Aktif';
+        el.btnConnect.textContent = 'Hubungkan USB-TTL';
+        el.btnConnect.className = 'btn btn-primary';
+      } else {
+        el.connBadge.className = 'badge badge-disconnected';
+        el.connText.textContent = 'Terputus';
+        el.btnConnect.textContent = 'Hubungkan USB-TTL';
+        el.btnConnect.className = 'btn btn-primary';
+      }
+
+      el.btnSimToggle.textContent = state.simMode ? 'Mode Simulasi: Aktif' : 'Mode Simulasi: Nonaktif';
+      el.simBar.classList.toggle('show', state.simMode);
+
+      // Terapkan aturan lockout menyeluruh jika sedang kalibrasi
+      document.querySelectorAll('[data-lockable="true"]').forEach(node => {
+        node.disabled = locked;
+      });
+
+      if (!locked) {
+        // Aturan normal saat tidak kalibrasi
+        el.btnConnect.disabled = state.simMode || (!state.connected && !('serial' in navigator));
+        el.btnSimToggle.disabled = state.connected;
+
+        // Tombol aksi serial & kalibrasi butuh koneksi (USB-TTL atau Simulasi)
+        el.btnCalVmin.disabled = !linkActive;
+        el.btnCalVmax.disabled = !linkActive;
+        el.btnCalRpmMax.disabled = !linkActive;
+        el.btnCalPolePairs.disabled = !linkActive;
+        el.btnStepPoleMinus.disabled = !linkActive;
+        el.btnStepPolePlus.disabled = !linkActive;
+        el.btnSetPolePairs.disabled = !linkActive;
+        el.btnGetCfg.disabled = !linkActive;
+        el.btnSetCfg.disabled = !linkActive;
+        el.btnSaveFlash.disabled = !linkActive;
+        el.btnResetDefault.disabled = !linkActive;
+        el.btnStepKpMinus.disabled = !linkActive;
+        el.btnStepKpPlus.disabled = !linkActive;
+        el.btnSetKp.disabled = !linkActive;
+        el.btnStepKiMinus.disabled = !linkActive;
+        el.btnStepKiPlus.disabled = !linkActive;
+        el.btnSetKi.disabled = !linkActive;
+        el.btnStepKdMinus.disabled = !linkActive;
+        el.btnStepKdPlus.disabled = !linkActive;
+        el.btnSetKd.disabled = !linkActive;
+        el.manualCmdInput.disabled = !linkActive;
+        el.btnSendManual.disabled = !linkActive;
+
+        // Kontrol tombol Mulai / Stop perekaman otomatis 1 detik
+        el.btnRecStart.disabled = !linkActive || state.recording;
+        el.btnRecStop.disabled = !state.recording;
+      } else {
+        el.btnRecStop.disabled = !state.recording;
+      }
+
+      // Highlight merah pada tombol kalibrasi yang sedang aktif
+      el.btnCalVmin.classList.toggle('cal-active', state.activeCalType === 'VMIN');
+      el.btnCalVmax.classList.toggle('cal-active', state.activeCalType === 'VMAX');
+      el.btnCalRpmMax.classList.toggle('cal-active', state.activeCalType === 'RPMMAX');
+      el.btnCalPolePairs.classList.toggle('cal-active', state.activeCalType === 'POLEPAIRS');
+    }
+
+    function updatePoleTransHint() {
+      const inp = document.getElementById('p_POLEPAIRS');
+      let pp = parseInt(inp.value, 10);
+      if (Number.isNaN(pp) || pp < 1) pp = 1;
+      if (pp > 64) pp = 64;
+      el.poleTransHint.textContent = `1 putaran penuh = ${pp * 6} transisi sensor Hall (6 × ${pp} Pair Poles)`;
+    }
+
+    /* =========================================================================
+       PARSING TELEMETRI & PROTOKOL SERIAL STM32
+       ========================================================================= */
+    // Format direct_tb(): Duty:38.4% | ErrPID:1.2% | Ref:1200.0 RPM | Act:1185.6 RPM | Dir:FORWARD (opsional | V:1.650V)
+    const REGEX_DIRECT_TB = /Duty:\s*(-?[\d.]+)%\s*\|\s*ErrPID:\s*(-?[\d.]+)%\s*\|\s*Ref:\s*(-?[\d.]+)\s*RPM\s*\|\s*Act:\s*(-?[\d.]+)\s*RPM\s*\|\s*Dir:\s*(STOP|FORWARD|REVERSE)(?:\s*\|\s*V:\s*([\d.]+)\s*V)?/i;
+    // Format speed_read_tb(): Speed Ref: 47.5% | V_PB0: 1.650 V
+    const REGEX_SPEED_TB = /Speed\s*Ref:\s*(-?[\d.]+)%\s*\|\s*V_PB0:\s*([\d.]+)\s*V/i;
+    // Format PID_tb(): Kp:0.030 | Ki:0.150 | Kd:0.001 | Error:125.4 (8.4%) | Speed_reff:1500.0 | Speed_Actual:1374.6
+    const REGEX_PID_TB = /Kp:\s*([\d.]+)\s*\|\s*Ki:\s*([\d.]+)\s*\|\s*Kd:\s*([\d.]+)\s*\|\s*Error:\s*(-?[\d.]+)\s*(?:\((-?[\d.]+)%\))?\s*\|\s*Speed_reff:\s*(-?[\d.]+)\s*\|\s*Speed_Actual:\s*(-?[\d.]+)/i;
+
+    function handleIncomingLine(rawLine) {
+      const line = rawLine.trim();
+      if (!line) return;
+
+      // 1. Cek format direct_tb()
+      const mDirect = line.match(REGEX_DIRECT_TB);
+      if (mDirect) {
+        appendLog('RX', line, true);
+        const duty = parseFloat(mDirect[1]);
+        const errPid = parseFloat(mDirect[2]);
+        const refRpm = parseFloat(mDirect[3]);
+        const actRpm = parseFloat(mDirect[4]);
+        const dir = mDirect[5].toUpperCase();
+        const volt = mDirect[6] !== undefined ? parseFloat(mDirect[6]) : state.live.voltage;
+        const dirNum = dir === 'FORWARD' ? 1 : dir === 'REVERSE' ? -1 : 0;
+
+        state.live = { actRpm, refRpm, duty, errPid, dir, dirNum, voltage: volt };
+        updateLiveDisplays();
+        recordTelemetryPoint();
+        return;
+      }
+
+      // 2. Cek format PID_tb()
+      const mPid = line.match(REGEX_PID_TB);
+      if (mPid) {
+        appendLog('RX', line, true);
+        const refRpm = parseFloat(mPid[6]);
+        const actRpm = parseFloat(mPid[7]);
+        const errPct = mPid[5] !== undefined
+          ? parseFloat(mPid[5])
+          : (refRpm > 1 ? ((refRpm - actRpm) / refRpm) * 100 : 0);
+        state.live.refRpm = refRpm;
+        state.live.actRpm = actRpm;
+        state.live.errPid = errPct;
+        updateLiveDisplays();
+        recordTelemetryPoint();
+        return;
+      }
+
+      // 3. Cek format speed_read_tb()
+      const mSpeed = line.match(REGEX_SPEED_TB);
+      if (mSpeed) {
+        appendLog('RX', line, true);
+        state.live.voltage = parseFloat(mSpeed[2]);
+        updateLiveDisplays();
+        return;
+      }
+
+      // Catat semua respon non-telemetri ke konsol serial
+      appendLog('RX', line, false);
+
+      // 3b. Cek progres live kalibrasi Pair Poles dari hardware (CAL_PROG:POLEPAIRS=18)
+      const mCalProg = line.match(/^CAL_PROG[:\s]+POLEPAIRS[\s=]+(\d+)/i);
+      if (mCalProg && state.calibrating && state.activeCalType === 'POLEPAIRS') {
+        state.calHallTransitions = parseInt(mCalProg[1], 10) || 0;
+        return;
+      }
+
+      // 4. Cek event selesai kalibrasi dari hardware (contoh: CAL_DONE:VMIN=0.812 atau CAL_DONE:POLEPAIRS=4)
+      const mCalDone = line.match(/^CAL_DONE[:\s]+(VMIN|VMAX|RPMMAX|POLEPAIRS)[\s=]+([\d.]+)/i);
+      if (mCalDone && state.calibrating) {
+        const calType = mCalDone[1].toUpperCase();
+        const calVal = parseFloat(mCalDone[2]);
+        if (!Number.isNaN(calVal)) {
+          finishCalibration(calType, calVal, true);
+        }
+        return;
+      }
+
+      // 5. Cek balasan CFG (mendukung format `CFG KP=... VMIN=... POLEPAIRS=...` atau `CFG:KP=...,VMIN=...`)
+      if (/^CFG[:\s]/i.test(line)) {
+        const body = line.replace(/^CFG[:\s]+/i, '');
+        const tokens = body.split(/[\s,]+/);
+        let count = 0;
+        tokens.forEach(tok => {
+          const [k, v] = tok.split('=');
+          if (k && v !== undefined) {
+            const key = k.trim().toUpperCase();
+            const inp = document.getElementById(`p_${key}`);
+            if (inp) {
+              inp.value = v.trim();
+              count++;
+            }
+          }
+        });
+        updatePoleTransHint();
+        if (count > 0) {
+          showToast(`Berhasil membaca ${count} parameter dari STM32.`, 'success');
+        }
+        return;
+      }
+
+      // 6. Balasan OK / ERR
+      if (line.startsWith('OK:')) {
+        const msg = line.substring(3).trim();
+        if (msg === 'SAVED') {
+          showToast('Parameter berhasil disimpan permanen ke Flash STM32!', 'success');
+        } else if (msg === 'DEFAULT') {
+          showToast('Parameter direset ke nilai default.', 'warning');
+        }
+      } else if (line.startsWith('ERR:')) {
+        showToast(`Respon Error STM32: ${line.substring(4).trim()}`, 'error');
+      }
+    }
+
+    function updateLiveDisplays() {
+      const L = state.live;
+      const errRpm = L.refRpm - L.actRpm;
+      const absErr = Math.abs(L.errPid);
+      const signPct = L.errPid > 0 ? '+' : '';
+      const signRpm = errRpm > 0 ? '+' : '';
+
+      // Normal Mode KPI
+      el.kpiActRpm.textContent = L.actRpm.toFixed(1);
+      el.kpiRefRpm.textContent = L.refRpm.toFixed(1);
+      el.kpiDuty.textContent = L.duty.toFixed(1);
+      el.kpiErrPid.textContent = L.errPid.toFixed(1);
+      el.kpiErrRpm.textContent = `${signRpm}${errRpm.toFixed(1)} RPM`;
+
+      el.kpiDir.textContent = L.dir;
+      el.kpiDir.className = 'dir-badge ' + (
+        L.dir === 'FORWARD' ? 'dir-forward' :
+        L.dir === 'REVERSE' ? 'dir-reverse' : 'dir-stop'
+      );
+
+      // Configuration Mode Monitor Strip
+      el.cfgMonVolt.textContent = `${L.voltage.toFixed(3)} V`;
+      el.cfgMonRefRpm.textContent = `${L.refRpm.toFixed(1)} RPM`;
+      el.cfgMonRpm.textContent = `${L.actRpm.toFixed(1)} RPM`;
+      el.cfgMonDuty.textContent = `${L.duty.toFixed(1)} %`;
+      el.cfgMonDir.textContent = L.dir;
+      el.cfgMonDir.style.color = L.dir === 'FORWARD' ? 'var(--emerald)' : L.dir === 'REVERSE' ? 'var(--amber)' : '#cbd5e1';
+
+      // Warna Dinamis PID Error (Hijau <= 2%, Kuning <= 10%, Merah > 10%)
+      el.cfgMonErrPct.textContent = `${signPct}${L.errPid.toFixed(1)} %`;
+      el.cfgMonErrRpm.textContent = `${signRpm}${errRpm.toFixed(1)} RPM`;
+      el.pidHeroPct.textContent = `${signPct}${L.errPid.toFixed(1)}%`;
+      el.pidHeroRpm.textContent = `${signRpm}${errRpm.toFixed(1)} RPM`;
+
+      if (L.dir === 'STOP' || L.refRpm < 1.0) {
+        el.cfgMonErrCard.className = 'strip-item';
+        el.cfgMonErrPct.style.color = 'var(--text-secondary)';
+        el.pidHeroPct.style.color = 'var(--text-secondary)';
+        el.pidStabilityBadge.className = 'pid-status-pill pid-status-idle';
+        el.pidStabilityBadge.textContent = 'Idle';
+      } else if (absErr <= 2.0) {
+        el.cfgMonErrCard.className = 'strip-item err-ok';
+        el.cfgMonErrPct.style.color = 'var(--emerald)';
+        el.pidHeroPct.style.color = 'var(--emerald)';
+        el.pidStabilityBadge.className = 'pid-status-pill pid-status-stable';
+        el.pidStabilityBadge.textContent = 'Stabil (≤ 2%)';
+      } else if (absErr <= 10.0) {
+        el.cfgMonErrCard.className = 'strip-item err-warn';
+        el.cfgMonErrPct.style.color = 'var(--amber)';
+        el.pidHeroPct.style.color = 'var(--amber)';
+        el.pidStabilityBadge.className = 'pid-status-pill pid-status-warn';
+        el.pidStabilityBadge.textContent = 'Perlu Tuning (2–10%)';
+      } else {
+        el.cfgMonErrCard.className = 'strip-item err-high';
+        el.cfgMonErrPct.style.color = 'var(--rose)';
+        el.pidHeroPct.style.color = 'var(--rose)';
+        el.pidStabilityBadge.className = 'pid-status-pill pid-status-high';
+        el.pidStabilityBadge.textContent = 'Error Tinggi (> 10%)';
+      }
+    }
+
+    function formatSampleSec(sec) {
+      if (Number.isInteger(sec)) return String(sec);
+      return Number(sec.toFixed(2)).toString();
+    }
+
+    function updateSampleBadge(nowMs = Date.now()) {
+      const intervalSec = state.sampleIntervalMs / 1000;
+      const count = state.records.length;
+      if (state.chartPaused) {
+        el.chartSampleInfo.textContent = `Sampling: ${formatSampleSec(intervalSec)} dtk • ${count} sampel (Paused)`;
+        return;
+      }
+      if (state.lastRecordMs > 0 && (state.connected || state.simMode)) {
+        const remainMs = Math.max(0, state.sampleIntervalMs - (nowMs - state.lastRecordMs));
+        const remainSec = (remainMs / 1000).toFixed(1);
+        el.chartSampleInfo.textContent = `Sampling: ${formatSampleSec(intervalSec)} dtk • ${count} sampel (berikutnya ${remainSec}s)`;
+      } else {
+        el.chartSampleInfo.textContent = `Sampling: ${formatSampleSec(intervalSec)} dtk • ${count} sampel`;
+      }
+    }
+
+    function applySampleInterval() {
+      let val = parseFloat(el.inputSampleSec.value);
+      if (Number.isNaN(val) || val < 0.1) val = 0.1;
+      if (val > 3600) val = 3600;
+      el.inputSampleSec.value = formatSampleSec(val);
+      state.sampleIntervalMs = Math.round(val * 1000);
+      updateSampleBadge();
+      showToast(`Interval sampling grafik diatur ke ${formatSampleSec(val)} detik.`, 'info');
+    }
+
+    function recordTelemetryPoint() {
+      const nowMs = Date.now();
+      const L = state.live;
+
+      // 1. Selalu perbarui riwayat & statistik real-time untuk Live PID Tuning di Configuration Mode
+      state.pidHistory.push({
+        errPid: L.errPid,
+        refRpm: L.refRpm,
+        actRpm: L.actRpm
+      });
+      if (state.pidHistory.length > state.pidMaxHistory) {
+        state.pidHistory.shift();
+      }
+
+      if (L.dir !== 'STOP' && L.refRpm >= 1.0) {
+        const absErr = Math.abs(L.errPid);
+        state.pidStats.count++;
+        state.pidStats.sumAbsErr += absErr;
+        if (absErr > state.pidStats.maxAbsErr) {
+          state.pidStats.maxAbsErr = absErr;
+        }
+        const avgErr = state.pidStats.sumAbsErr / state.pidStats.count;
+        el.pidStatMax.textContent = `${state.pidStats.maxAbsErr.toFixed(1)}%`;
+        el.pidStatAvg.textContent = `${avgErr.toFixed(1)}%`;
+      }
+
+      if (state.mode === 'config') {
+        renderPidMiniChart();
+      }
+
+      // 2. Perekaman Grafik Normal Mode sesuai interval sampling kustom
+      if (state.chartPaused) {
+        updateSampleBadge(nowMs);
+        return;
+      }
+
+      if (state.startTimeMs === null) {
+        state.startTimeMs = nowMs;
+      }
+
+      const shouldSample = (state.records.length === 0) || ((nowMs - state.lastRecordMs) >= state.sampleIntervalMs);
+      if (shouldSample) {
+        state.lastRecordMs = nowMs;
+        const elapsedSec = (nowMs - state.startTimeMs) / 1000;
+        state.records.push({
+          time: Number(elapsedSec.toFixed(2)),
+          timeMin: Number((elapsedSec / 60).toFixed(4)),
+          refRpm: Number(L.refRpm.toFixed(2)),
+          actRpm: Number(L.actRpm.toFixed(2)),
+          duty: Number(L.duty.toFixed(2)),
+          errPid: Number(L.errPid.toFixed(2)),
+          dir: L.dir,
+          dirNum: L.dirNum
+        });
+        if (state.records.length > state.maxRecords) {
+          state.records.shift();
+        }
+        if (state.mode === 'normal') {
+          renderSvgChart(el.liveSvgChart, 'dark');
+        }
+      }
+
+      updateSampleBadge(nowMs);
+    }
+
+    function resetPidStats() {
+      state.pidStats = { maxAbsErr: 0, sumAbsErr: 0, count: 0 };
+      state.pidHistory = [];
+      el.pidStatMax.textContent = '0.0%';
+      el.pidStatAvg.textContent = '0.0%';
+      renderPidMiniChart();
+      showToast('Statistik dan riwayat grafik PID Error direset.', 'info');
+    }
+
+    /* =========================================================================
+       RENDER GRAFIK SVG UTAMA (NORMAL MODE) & EKSPOR SVG
+       ========================================================================= */
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function getSelectedXAxis() {
+      const checked = document.querySelector('.chk-x:checked');
+      return checked ? checked.value : 'time';
+    }
+
+    function getSelectedYAxes() {
+      return Array.from(document.querySelectorAll('.chk-y:checked')).map(c => c.value);
+    }
+
+    function formatTickValue(val) {
+      const abs = Math.abs(val);
+      if (abs >= 1000) return val.toFixed(0);
+      if (abs >= 10) return val.toFixed(1);
+      return val.toFixed(2);
+    }
+
+    function buildChartSvgMarkup(theme = 'dark') {
+      const W = 960;
+      const H = 390;
+      const pad = { top: 46, right: 28, bottom: 54, left: 72 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      const isLight = theme === 'light';
+      const bg = isLight ? '#ffffff' : '#0b1220';
+      const gridColor = isLight ? '#e2e8f0' : '#1e293b';
+      const axisColor = isLight ? '#475569' : '#475569';
+      const textMain = isLight ? '#0f172a' : '#f1f5f9';
+      const textSub = isLight ? '#475569' : '#94a3b8';
+
+      const xKey = getSelectedXAxis();
+      const yKeys = getSelectedYAxes();
+      const plotStyle = el.selPlotStyle.value;
+      const xMeta = SERIES_META[xKey] || SERIES_META.time;
+
+      let parts = [];
+      parts.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="${bg}"/>`);
+
+      // Judul Grafik
+      const yNames = yKeys.length > 0 ? yKeys.map(k => SERIES_META[k].label).join(', ') : 'Belum ada parameter Y dipilih';
+      const titleText = `GASVOL Telemetry: ${yNames} vs ${xMeta.label}`;
+      parts.push(`<text x="${pad.left}" y="26" fill="${textMain}" font-family="Inter, Arial, sans-serif" font-size="13.5" font-weight="700">${escapeXml(titleText)}</text>`);
+
+      // Legenda di kanan atas
+      let legX = W - pad.right;
+      for (let i = yKeys.length - 1; i >= 0; i--) {
+        const meta = SERIES_META[yKeys[i]];
+        const approxW = meta.label.length * 6.5 + 24;
+        legX -= approxW;
+        parts.push(`<rect x="${legX}" y="15" width="10" height="10" rx="2" fill="${meta.color}"/>`);
+        parts.push(`<text x="${legX + 14}" y="24" fill="${textSub}" font-family="Inter, Arial, sans-serif" font-size="11">${escapeXml(meta.label)}</text>`);
+      }
+
+      // Kondisi kosong
+      if (state.records.length === 0 || yKeys.length === 0) {
+        parts.push(`<rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="none" stroke="${gridColor}" stroke-width="1"/>`);
+        const msg = yKeys.length === 0
+          ? 'Centang minimal 1 parameter pada Sumbu Y untuk menampilkan grafik.'
+          : 'Menunggu data telemetri... Hubungkan USB-TTL atau aktifkan Mode Simulasi.';
+        parts.push(`<text x="${pad.left + plotW / 2}" y="${pad.top + plotH / 2}" text-anchor="middle" fill="${textSub}" font-family="Inter, Arial, sans-serif" font-size="13">${escapeXml(msg)}</text>`);
+        return parts.join('\n');
+      }
+
+      // Hitung rentang X dan Y
+      let xMin = Infinity, xMax = -Infinity;
+      let yMin = Infinity, yMax = -Infinity;
+
+      for (const rec of state.records) {
+        const xv = rec[xKey];
+        if (xv < xMin) xMin = xv;
+        if (xv > xMax) xMax = xv;
+        for (const yk of yKeys) {
+          const yv = rec[yk];
+          if (yv < yMin) yMin = yv;
+          if (yv > yMax) yMax = yv;
+        }
+      }
+
+      if (xMin === xMax) { xMin -= 1; xMax += 1; }
+      if (yMin === yMax) { yMin -= 1; yMax += 1; }
+      const yPad = (yMax - yMin) * 0.08;
+      yMin -= yPad;
+      yMax += yPad;
+
+      const mapX = v => pad.left + ((v - xMin) / (xMax - xMin)) * plotW;
+      const mapY = v => pad.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+      // Grid horizontal & tick Y
+      const yTicks = 5;
+      for (let i = 0; i <= yTicks; i++) {
+        const ratio = i / yTicks;
+        const val = yMin + ratio * (yMax - yMin);
+        const yPos = mapY(val);
+        parts.push(`<line x1="${pad.left}" y1="${yPos.toFixed(1)}" x2="${W - pad.right}" y2="${yPos.toFixed(1)}" stroke="${gridColor}" stroke-width="1"/>`);
+        parts.push(`<text x="${pad.left - 10}" y="${(yPos + 4).toFixed(1)}" text-anchor="end" fill="${textSub}" font-family="Consolas, monospace" font-size="11">${escapeXml(formatTickValue(val))}</text>`);
+      }
+
+      // Grid vertikal & tick X
+      const xTicks = 6;
+      for (let i = 0; i <= xTicks; i++) {
+        const ratio = i / xTicks;
+        const val = xMin + ratio * (xMax - xMin);
+        const xPos = mapX(val);
+        parts.push(`<line x1="${xPos.toFixed(1)}" y1="${pad.top}" x2="${xPos.toFixed(1)}" y2="${pad.top + plotH}" stroke="${gridColor}" stroke-width="1"/>`);
+        parts.push(`<text x="${xPos.toFixed(1)}" y="${pad.top + plotH + 18}" text-anchor="middle" fill="${textSub}" font-family="Consolas, monospace" font-size="11">${escapeXml(formatTickValue(val))}</text>`);
+      }
+
+      // Garis sumbu utama
+      parts.push(`<line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${pad.top + plotH}" stroke="${axisColor}" stroke-width="1.5"/>`);
+      parts.push(`<line x1="${pad.left}" y1="${pad.top + plotH}" x2="${W - pad.right}" y2="${pad.top + plotH}" stroke="${axisColor}" stroke-width="1.5"/>`);
+
+      // Label Sumbu X & Y
+      parts.push(`<text x="${pad.left + plotW / 2}" y="${H - 12}" text-anchor="middle" fill="${textMain}" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600">${escapeXml(xMeta.label)}</text>`);
+      const yAxisLabel = yKeys.length === 1 ? SERIES_META[yKeys[0]].label : 'Nilai Parameter Sumbu Y';
+      parts.push(`<text x="18" y="${pad.top + plotH / 2}" text-anchor="middle" fill="${textMain}" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" transform="rotate(-90 18 ${pad.top + plotH / 2})">${escapeXml(yAxisLabel)}</text>`);
+
+      // Plot setiap seri Y
+      for (const yk of yKeys) {
+        const color = SERIES_META[yk].color;
+        if (plotStyle === 'line' || plotStyle === 'both') {
+          const pts = state.records.map(r => `${mapX(r[xKey]).toFixed(1)},${mapY(r[yk]).toFixed(1)}`).join(' ');
+          parts.push(`<polyline fill="none" stroke="${color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="${pts}"/>`);
+        }
+        if (plotStyle === 'scatter' || plotStyle === 'both' || state.records.length === 1) {
+          const rDot = plotStyle === 'scatter' ? 3.5 : 3;
+          for (const rec of state.records) {
+            parts.push(`<circle cx="${mapX(rec[xKey]).toFixed(1)}" cy="${mapY(rec[yk]).toFixed(1)}" r="${rDot}" fill="${color}"/>`);
+          }
+        }
+      }
+
+      return parts.join('\n');
+    }
+
+    function renderSvgChart(svgEl, theme = 'dark') {
+      svgEl.innerHTML = buildChartSvgMarkup(theme);
+    }
+
+    function makeTimestampTag() {
+      const d = new Date();
+      const pad2 = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function exportChartSvg() {
+      if (state.records.length === 0) {
+        showToast('Belum ada data grafik untuk disimpan ke SVG.', 'warning');
+        return;
+      }
+      const theme = el.selSvgTheme.value;
+      const inner = buildChartSvgMarkup(theme);
+      const fullSvg = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390">\n${inner}\n</svg>`;
+      const blob = new Blob([fullSvg], { type: 'image/svg+xml;charset=utf-8' });
+      const fname = `GASVOL_Configurator_Chart_${makeTimestampTag()}.svg`;
+      downloadBlob(blob, fname);
+      showToast(`Grafik disimpan sebagai ${fname}`, 'success');
+    }
+
+    /* =========================================================================
+       EKSPOR EXCEL (.XLSX) 100% OFFLINE DENGAN GRAFIK NATIVE EXCEL
+       ========================================================================= */
+    const CRC32_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32Bytes(bytes) {
+      let crc = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function createZipBlob(fileEntries) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of fileEntries) {
+        const nameBytes = enc.encode(entry.name);
+        const dataBytes = enc.encode(entry.content);
+        const crc = crc32Bytes(dataBytes);
+        const size = dataBytes.length;
+
+        // Local File Header (30 bytes + name)
+        const lh = new Uint8Array(30 + nameBytes.length);
+        const lhv = new DataView(lh.buffer);
+        lhv.setUint32(0, 0x04034b50, true);
+        lhv.setUint16(4, 20, true);
+        lhv.setUint16(6, 0, true);
+        lhv.setUint16(8, 0, true); // STORE (no compression)
+        lhv.setUint16(10, 0, true);
+        lhv.setUint16(12, 0, true);
+        lhv.setUint32(14, crc, true);
+        lhv.setUint32(18, size, true);
+        lhv.setUint32(22, size, true);
+        lhv.setUint16(26, nameBytes.length, true);
+        lhv.setUint16(28, 0, true);
+        lh.set(nameBytes, 30);
+
+        localParts.push(lh, dataBytes);
+
+        // Central Directory Header (46 bytes + name)
+        const ch = new Uint8Array(46 + nameBytes.length);
+        const chv = new DataView(ch.buffer);
+        chv.setUint32(0, 0x02014b50, true);
+        chv.setUint16(4, 20, true);
+        chv.setUint16(6, 20, true);
+        chv.setUint16(8, 0, true);
+        chv.setUint16(10, 0, true);
+        chv.setUint16(12, 0, true);
+        chv.setUint16(14, 0, true);
+        chv.setUint32(16, crc, true);
+        chv.setUint32(20, size, true);
+        chv.setUint32(24, size, true);
+        chv.setUint16(28, nameBytes.length, true);
+        chv.setUint16(30, 0, true);
+        chv.setUint16(32, 0, true);
+        chv.setUint16(34, 0, true);
+        chv.setUint16(36, 0, true);
+        chv.setUint32(38, 0, true);
+        chv.setUint32(42, offset, true);
+        ch.set(nameBytes, 46);
+
+        centralParts.push(ch);
+        offset += lh.length + dataBytes.length;
+      }
+
+      const centralSize = centralParts.reduce((s, b) => s + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, fileEntries.length, true);
+      ev.setUint16(10, fileEntries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+    }
+
+    function exportChartXlsx() {
+      if (state.records.length === 0) {
+        showToast('Belum ada data telemetri untuk diekspor ke Excel (.xlsx).', 'warning');
+        return;
+      }
+
+      const xKey = getSelectedXAxis();
+      const yKeys = getSelectedYAxes();
+      const plotStyle = el.selPlotStyle.value;
+      const sheetName = 'Telemetri GASVOL';
+      const lastRow = state.records.length + 1;
+
+      // Pemetaan field ke kolom Excel
+      const colMap = {
+        time: 'B',
+        timeMin: 'C',
+        refRpm: 'D',
+        actRpm: 'E',
+        duty: 'F',
+        errPid: 'G',
+        dirNum: 'I'
+      };
+
+      const headers = [
+        'No',
+        'Waktu (detik)',
+        'Waktu (menit)',
+        'Reference RPM',
+        'Actual RPM',
+        'Duty Cycle PWM (%)',
+        'PID Error (%)',
+        'Arah Motor',
+        'Arah (-1/0/+1)'
+      ];
+      const cols = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+
+      let rowsXml = '';
+      // Header Row (Row 1)
+      rowsXml += '<row r="1">';
+      headers.forEach((h, idx) => {
+        rowsXml += `<c r="${cols[idx]}1" t="inlineStr" s="1"><is><t>${escapeXml(h)}</t></is></c>`;
+      });
+      rowsXml += '</row>';
+
+      // Data Rows (Row 2..N+1)
+      state.records.forEach((r, i) => {
+        const rn = i + 2;
+        rowsXml += `<row r="${rn}">` +
+          `<c r="A${rn}"><v>${i + 1}</v></c>` +
+          `<c r="B${rn}"><v>${r.time}</v></c>` +
+          `<c r="C${rn}"><v>${r.timeMin}</v></c>` +
+          `<c r="D${rn}"><v>${r.refRpm}</v></c>` +
+          `<c r="E${rn}"><v>${r.actRpm}</v></c>` +
+          `<c r="F${rn}"><v>${r.duty}</v></c>` +
+          `<c r="G${rn}"><v>${r.errPid}</v></c>` +
+          `<c r="H${rn}" t="inlineStr"><is><t>${escapeXml(r.dir || 'STOP')}</t></is></c>` +
+          `<c r="I${rn}"><v>${r.dirNum}</v></c>` +
+          `</row>`;
+      });
+
+      const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetViews>
+    <sheetView tabSelected="1" workbookViewId="0">
+      <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <cols>
+    <col min="1" max="1" width="6" customWidth="1"/>
+    <col min="2" max="7" width="17" customWidth="1"/>
+    <col min="8" max="9" width="15" customWidth="1"/>
+  </cols>
+  <sheetData>${rowsXml}</sheetData>
+  <drawing r:id="rId1"/>
+</worksheet>`;
+
+      // Bangun Seri Chart Excel Native (XY Scatter)
+      const xCol = colMap[xKey] || 'B';
+      const activeY = yKeys.length > 0 ? yKeys : ['actRpm'];
+      const xMeta = SERIES_META[xKey] || SERIES_META.time;
+      const scatterStyle = plotStyle === 'scatter' ? 'marker' : (plotStyle === 'both' ? 'lineMarker' : 'line');
+
+      let serXml = '';
+      activeY.forEach((yk, idx) => {
+        const yCol = colMap[yk] || 'E';
+        const meta = SERIES_META[yk];
+        const hexColor = meta.color.replace('#', '').toUpperCase();
+        const linePart = plotStyle === 'scatter'
+          ? '<a:ln><a:noFill/></a:ln>'
+          : `<a:ln w="25400"><a:solidFill><a:srgbClr val="${hexColor}"/></a:solidFill></a:ln>`;
+        const markerPart = plotStyle === 'line'
+          ? '<c:marker><c:symbol val="none"/></c:marker>'
+          : `<c:marker><c:symbol val="circle"/><c:size val="5"/><c:spPr><a:solidFill><a:srgbClr val="${hexColor}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr></c:marker>`;
+
+        serXml += `
+        <c:ser>
+          <c:idx val="${idx}"/>
+          <c:order val="${idx}"/>
+          <c:tx><c:strRef><c:f>'${sheetName}'!$${yCol}$1</c:f></c:strRef></c:tx>
+          <c:spPr>${linePart}</c:spPr>
+          ${markerPart}
+          <c:xVal><c:numRef><c:f>'${sheetName}'!$${xCol}$2:$${xCol}$${lastRow}</c:f></c:numRef></c:xVal>
+          <c:yVal><c:numRef><c:f>'${sheetName}'!$${yCol}$2:$${yCol}$${lastRow}</c:f></c:numRef></c:yVal>
+          <c:smooth val="0"/>
+        </c:ser>`;
+      });
+
+      const chartTitle = `GASVOL Telemetry vs ${xMeta.label}`;
+      const yAxisTitle = activeY.length === 1 ? SERIES_META[activeY[0]].label : 'Nilai Parameter';
+
+      const chartXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:chart>
+    <c:title>
+      <c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1200" b="1"/><a:t>${escapeXml(chartTitle)}</a:t></a:r></a:p></c:rich></c:tx>
+      <c:overlay val="0"/>
+    </c:title>
+    <c:plotArea>
+      <c:layout/>
+      <c:scatterChart>
+        <c:scatterStyle val="${scatterStyle}"/>
+        <c:varyColors val="0"/>
+        ${serXml}
+        <c:axId val="1001"/>
+        <c:axId val="1002"/>
+      </c:scatterChart>
+      <c:valAx>
+        <c:axId val="1001"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="b"/>
+        <c:majorGridlines/>
+        <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1000" b="1"/><a:t>${escapeXml(xMeta.label)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="1002"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+      <c:valAx>
+        <c:axId val="1002"/>
+        <c:scaling><c:orientation val="minMax"/></c:scaling>
+        <c:delete val="0"/>
+        <c:axPos val="l"/>
+        <c:majorGridlines/>
+        <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1000" b="1"/><a:t>${escapeXml(yAxisTitle)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+        <c:tickLblPos val="nextTo"/>
+        <c:crossAx val="1001"/>
+        <c:crosses val="autoZero"/>
+      </c:valAx>
+    </c:plotArea>
+    <c:legend><c:legendPos val="t"/><c:overlay val="0"/></c:legend>
+    <c:plotVisOnly val="1"/>
+  </c:chart>
+</c:chartSpace>`;
+
+      const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">
+  <xdr:twoCellAnchor>
+    <xdr:from><xdr:col>10</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+    <xdr:to><xdr:col>21</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>22</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+    <xdr:graphicFrame macro="">
+      <xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Chart 1"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>
+      <xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>
+      <a:graphic>
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+          <c:chart r:id="rId1"/>
+        </a:graphicData>
+      </a:graphic>
+    </xdr:graphicFrame>
+    <xdr:clientData/>
+  </xdr:twoCellAnchor>
+</xdr:wsDr>`;
+
+      const files = [
+        {
+          name: '[Content_Types].xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>
+  <Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>
+</Types>`
+        },
+        {
+          name: '_rels/.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`
+        },
+        {
+          name: 'xl/workbook.xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets><sheet name="${escapeXml(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+</workbook>`
+        },
+        {
+          name: 'xl/_rels/workbook.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`
+        },
+        {
+          name: 'xl/styles.xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill>
+  </fills>
+  <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="2">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+  </cellXfs>
+</styleSheet>`
+        },
+        { name: 'xl/worksheets/sheet1.xml', content: sheetXml },
+        {
+          name: 'xl/worksheets/_rels/sheet1.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`
+        },
+        { name: 'xl/drawings/drawing1.xml', content: drawingXml },
+        {
+          name: 'xl/drawings/_rels/drawing1.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/>
+</Relationships>`
+        },
+        { name: 'xl/charts/chart1.xml', content: chartXml }
+      ];
+
+      const blob = createZipBlob(files);
+      const fname = `GASVOL_Configurator_Chart_${makeTimestampTag()}.xlsx`;
+      downloadBlob(blob, fname);
+      showToast(`Tabel & grafik Excel disimpan sebagai ${fname}`, 'success');
+    }
+
+    /* =========================================================================
+       PEREKAMAN DATA OTOMATIS TIAP 1 DETIK (MULAI / STOP -> AUTO-SAVE .XLSX)
+       ========================================================================= */
+    function formatLocalDateTime(dateObj) {
+      const p2 = n => String(n).padStart(2, '0');
+      return `${dateObj.getFullYear()}-${p2(dateObj.getMonth() + 1)}-${p2(dateObj.getDate())} ` +
+             `${p2(dateObj.getHours())}:${p2(dateObj.getMinutes())}:${p2(dateObj.getSeconds())}`;
+    }
+
+    function formatDurationMMSS(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = Math.floor(totalSec % 60);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function updateRecordingUI() {
+      const count = state.recRows.length;
+      const elapsedSec = state.recording && state.recStartMs
+        ? Math.max(0, Math.floor((Date.now() - state.recStartMs) / 1000))
+        : (count > 0 ? Math.max(0, count - 1) : 0);
+
+      el.recorderBar.classList.toggle('is-recording', state.recording);
+      el.recStatusPill.classList.toggle('recording', state.recording);
+      el.recStatusText.textContent = state.recording ? 'MEREKAM (1 detik)' : 'Rekam Otomatis: Siap';
+      el.recCounterInfo.textContent = `${formatDurationMMSS(elapsedSec)} • ${count} data`;
+      updateLockoutAndConnectionUI();
+    }
+
+    function captureRecordingSample() {
+      const now = new Date();
+      const elapsedSec = state.recRows.length; // Tepat 0, 1, 2, ... detik
+      const L = state.live;
+      const cfg = readAllParamsFromUI();
+      const errRpm = L.refRpm - L.actRpm;
+
+      state.recRows.push({
+        no: state.recRows.length + 1,
+        timestamp: formatLocalDateTime(now),
+        timeSec: elapsedSec,
+        timeMin: Number((elapsedSec / 60).toFixed(4)),
+        refRpm: Number(L.refRpm.toFixed(2)),
+        actRpm: Number(L.actRpm.toFixed(2)),
+        errRpm: Number(errRpm.toFixed(2)),
+        errPid: Number(L.errPid.toFixed(2)),
+        duty: Number(L.duty.toFixed(2)),
+        dir: L.dir || 'STOP',
+        dirNum: L.dirNum,
+        voltage: Number(L.voltage.toFixed(3)),
+        kp: cfg.KP,
+        ki: cfg.KI,
+        kd: cfg.KD,
+        vmin: cfg.VMIN,
+        vmax: cfg.VMAX,
+        maxDuty: cfg.MAXDUTY,
+        maxRpm: cfg.MAXRPM,
+        ssDuty: cfg.SSDUTY,
+        ssDur: cfg.SSDUR,
+        stopRpm: cfg.STOPRPM,
+        deadUs: cfg.DEADUS,
+        polePairs: cfg.POLEPAIRS
+      });
+
+      updateRecordingUI();
+    }
+
+    function startAutoRecording() {
+      if (state.recording || state.calibrating) return;
+      if (!state.connected && !state.simMode) {
+        showToast('Hubungkan USB-TTL atau aktifkan Mode Simulasi terlebih dahulu sebelum menekan Mulai.', 'warning');
+        return;
+      }
+
+      state.recording = true;
+      state.recStartMs = Date.now();
+      state.recStartIso = formatLocalDateTime(new Date(state.recStartMs));
+      state.recRows = [];
+
+      // Rekam sampel awal (t = 0 detik), lalu otomatis tiap 1 detik
+      captureRecordingSample();
+      state.recTimerId = setInterval(() => {
+        if (!state.recording) return;
+        captureRecordingSample();
+      }, 1000);
+
+      appendLog('SYS', 'Perekaman otomatis 1 detik dimulai.');
+      showToast('Perekaman dimulai! Data direkam otomatis setiap 1 detik.', 'success');
+    }
+
+    function stopAutoRecordingAndSave(reasonText = '') {
+      if (!state.recording) return;
+
+      state.recording = false;
+      if (state.recTimerId) {
+        clearInterval(state.recTimerId);
+        state.recTimerId = null;
+      }
+
+      const stopTimeStr = formatLocalDateTime(new Date());
+      const rows = state.recRows.slice();
+      updateRecordingUI();
+
+      if (rows.length === 0) {
+        showToast('Tidak ada data yang terekam.', 'warning');
+        return;
+      }
+
+      const fname = exportRecordedDataXlsx(rows, {
+        startTime: state.recStartIso,
+        stopTime: stopTimeStr,
+        source: state.connected ? 'USB-TTL (STM32F411CEU6)' : 'Mode Simulasi'
+      });
+
+      const suffix = reasonText ? ` (${reasonText})` : '';
+      appendLog('SYS', `Perekaman dihentikan${suffix}. ${rows.length} baris disimpan ke ${fname}`);
+      showToast(`Perekaman selesai (${rows.length} data)! File otomatis tersimpan: ${fname}`, 'success');
+    }
+
+    function exportRecordedDataXlsx(rows, meta) {
+      const sheet1Name = 'Data Rekaman';
+      const sheet2Name = 'Ringkasan';
+      const lastRow = rows.length + 1;
+
+      const headers = [
+        'No',
+        'Timestamp',
+        'Waktu (detik)',
+        'Waktu (menit)',
+        'Reference RPM',
+        'Actual RPM',
+        'PID Error (RPM)',
+        'PID Error (%)',
+        'Duty Cycle PWM (%)',
+        'Arah Motor',
+        'Arah (-1/0/+1)',
+        'Tegangan PB0 (V)',
+        'Kp',
+        'Ki',
+        'Kd',
+        'Vmin (V)',
+        'Vmax (V)',
+        'Max Duty (%)',
+        'Max RPM',
+        'Soft-Start Duty (%)',
+        'Soft-Start Dur (ms)',
+        'Stop RPM Thresh',
+        'Dead-Time (us)',
+        'Pair Poles'
+      ];
+      const cols = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X'];
+      const safeNum = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+      // 1. Sheet 1: Seluruh Data Rekaman per 1 Detik (24 Kolom)
+      let rowsXml = '<row r="1">';
+      headers.forEach((h, idx) => {
+        rowsXml += `<c r="${cols[idx]}1" t="inlineStr" s="1"><is><t>${escapeXml(h)}</t></is></c>`;
+      });
+      rowsXml += '</row>';
+
+      let maxActRpm = 0;
+      let sumActRpm = 0;
+      let maxDuty = 0;
+      let maxAbsErr = 0;
+      let sumAbsErr = 0;
+      let minVolt = Infinity;
+      let maxVolt = -Infinity;
+
+      rows.forEach((r, i) => {
+        const rn = i + 2;
+        if (r.actRpm > maxActRpm) maxActRpm = r.actRpm;
+        sumActRpm += r.actRpm;
+        if (r.duty > maxDuty) maxDuty = r.duty;
+        const ae = Math.abs(r.errPid);
+        if (ae > maxAbsErr) maxAbsErr = ae;
+        sumAbsErr += ae;
+        if (r.voltage < minVolt) minVolt = r.voltage;
+        if (r.voltage > maxVolt) maxVolt = r.voltage;
+
+        rowsXml += `<row r="${rn}">` +
+          `<c r="A${rn}"><v>${safeNum(r.no)}</v></c>` +
+          `<c r="B${rn}" t="inlineStr"><is><t>${escapeXml(r.timestamp)}</t></is></c>` +
+          `<c r="C${rn}"><v>${safeNum(r.timeSec)}</v></c>` +
+          `<c r="D${rn}"><v>${safeNum(r.timeMin)}</v></c>` +
+          `<c r="E${rn}"><v>${safeNum(r.refRpm)}</v></c>` +
+          `<c r="F${rn}"><v>${safeNum(r.actRpm)}</v></c>` +
+          `<c r="G${rn}"><v>${safeNum(r.errRpm)}</v></c>` +
+          `<c r="H${rn}"><v>${safeNum(r.errPid)}</v></c>` +
+          `<c r="I${rn}"><v>${safeNum(r.duty)}</v></c>` +
+          `<c r="J${rn}" t="inlineStr"><is><t>${escapeXml(r.dir)}</t></is></c>` +
+          `<c r="K${rn}"><v>${safeNum(r.dirNum)}</v></c>` +
+          `<c r="L${rn}"><v>${safeNum(r.voltage)}</v></c>` +
+          `<c r="M${rn}"><v>${safeNum(r.kp)}</v></c>` +
+          `<c r="N${rn}"><v>${safeNum(r.ki)}</v></c>` +
+          `<c r="O${rn}"><v>${safeNum(r.kd)}</v></c>` +
+          `<c r="P${rn}"><v>${safeNum(r.vmin)}</v></c>` +
+          `<c r="Q${rn}"><v>${safeNum(r.vmax)}</v></c>` +
+          `<c r="R${rn}"><v>${safeNum(r.maxDuty)}</v></c>` +
+          `<c r="S${rn}"><v>${safeNum(r.maxRpm)}</v></c>` +
+          `<c r="T${rn}"><v>${safeNum(r.ssDuty)}</v></c>` +
+          `<c r="U${rn}"><v>${safeNum(r.ssDur)}</v></c>` +
+          `<c r="V${rn}"><v>${safeNum(r.stopRpm)}</v></c>` +
+          `<c r="W${rn}"><v>${safeNum(r.deadUs)}</v></c>` +
+          `<c r="X${rn}"><v>${safeNum(r.polePairs)}</v></c>` +
+          `</row>`;
+      });
+
+      const sheet1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheetViews>
+    <sheetView tabSelected="1" workbookViewId="0">
+      <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <cols>
+    <col min="1" max="1" width="6" customWidth="1"/>
+    <col min="2" max="2" width="20" customWidth="1"/>
+    <col min="3" max="12" width="16" customWidth="1"/>
+    <col min="13" max="24" width="14" customWidth="1"/>
+  </cols>
+  <sheetData>${rowsXml}</sheetData>
+  <drawing r:id="rId1"/>
+</worksheet>`;
+
+      // 2. Sheet 2: Ringkasan Statistik & Info Sesi Rekaman
+      const lastSnap = rows[rows.length - 1];
+      const avgActRpm = rows.length > 0 ? (sumActRpm / rows.length) : 0;
+      const avgAbsErr = rows.length > 0 ? (sumAbsErr / rows.length) : 0;
+      const summaryData = [
+        ['Aplikasi', 'GASVOL Configurator (Auto-Recorder 1 Detik)'],
+        ['Sumber Data', meta.source],
+        ['Waktu Mulai', meta.startTime],
+        ['Waktu Stop', meta.stopTime],
+        ['Interval Sampling', '1 detik'],
+        ['Jumlah Sampel', rows.length],
+        ['Durasi Total (detik)', Math.max(0, rows.length - 1)],
+        ['Actual RPM Maksimum (RPM)', Number(maxActRpm.toFixed(2))],
+        ['Actual RPM Rata-rata (RPM)', Number(avgActRpm.toFixed(2))],
+        ['Duty Cycle PWM Maksimum (%)', Number(maxDuty.toFixed(2))],
+        ['Max |PID Error| (%)', Number(maxAbsErr.toFixed(2))],
+        ['Rata-rata |PID Error| (%)', Number(avgAbsErr.toFixed(2))],
+        ['Tegangan PB0 Min / Max (V)', `${minVolt.toFixed(3)} V / ${maxVolt.toFixed(3)} V`],
+        ['Parameter Akhir: Kp / Ki / Kd', `${lastSnap.kp} / ${lastSnap.ki} / ${lastSnap.kd}`],
+        ['Parameter Akhir: Vmin / Vmax (V)', `${lastSnap.vmin} V / ${lastSnap.vmax} V`],
+        ['Parameter Akhir: Max Duty / Max RPM', `${lastSnap.maxDuty}% / ${lastSnap.maxRpm} RPM`],
+        ['Parameter Akhir: Pair Poles', `${lastSnap.polePairs} pair (${lastSnap.polePairs * 6} transisi Hall/rev)`]
+      ];
+
+      let sumRowsXml = '<row r="1">' +
+        '<c r="A1" t="inlineStr" s="1"><is><t>Item Ringkasan</t></is></c>' +
+        '<c r="B1" t="inlineStr" s="1"><is><t>Nilai</t></is></c>' +
+        '</row>';
+
+      summaryData.forEach((pair, idx) => {
+        const rn = idx + 2;
+        const valCell = typeof pair[1] === 'number'
+          ? `<c r="B${rn}"><v>${safeNum(pair[1])}</v></c>`
+          : `<c r="B${rn}" t="inlineStr"><is><t>${escapeXml(pair[1])}</t></is></c>`;
+        sumRowsXml += `<row r="${rn}">` +
+          `<c r="A${rn}" t="inlineStr"><is><t>${escapeXml(pair[0])}</t></is></c>` +
+          valCell +
+          `</row>`;
+      });
+
+      const sheet2Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews><sheetView workbookViewId="0"/></sheetViews>
+  <cols>
+    <col min="1" max="1" width="32" customWidth="1"/>
+    <col min="2" max="2" width="38" customWidth="1"/>
+  </cols>
+  <sheetData>${sumRowsXml}</sheetData>
+</worksheet>`;
+
+      // 3. Grafik Native Excel (Reference RPM & Actual RPM vs Waktu (detik))
+      const chartXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <c:chart>
+    <c:title>
+      <c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1200" b="1"/><a:t>Rekaman GASVOL: Reference RPM &amp; Actual RPM vs Waktu (detik)</a:t></a:r></a:p></c:rich></c:tx>
+      <c:overlay val="0"/>
+    </c:title>
+    <c:plotArea>
+      <c:layout/>
+      <c:scatterChart>
+        <c:scatterStyle val="lineMarker"/>
+        <c:varyColors val="0"/>
+        <c:ser>
+          <c:idx val="0"/><c:order val="0"/>
+          <c:tx><c:strRef><c:f>'${sheet1Name}'!$E$1</c:f></c:strRef></c:tx>
+          <c:spPr><a:ln w="25400"><a:solidFill><a:srgbClr val="06B6D4"/></a:solidFill></a:ln></c:spPr>
+          <c:marker><c:symbol val="circle"/><c:size val="4"/></c:marker>
+          <c:xVal><c:numRef><c:f>'${sheet1Name}'!$C$2:$C$${lastRow}</c:f></c:numRef></c:xVal>
+          <c:yVal><c:numRef><c:f>'${sheet1Name}'!$E$2:$E$${lastRow}</c:f></c:numRef></c:yVal>
+          <c:smooth val="0"/>
+        </c:ser>
+        <c:ser>
+          <c:idx val="1"/><c:order val="1"/>
+          <c:tx><c:strRef><c:f>'${sheet1Name}'!$F$1</c:f></c:strRef></c:tx>
+          <c:spPr><a:ln w="25400"><a:solidFill><a:srgbClr val="10B981"/></a:solidFill></a:ln></c:spPr>
+          <c:marker><c:symbol val="circle"/><c:size val="4"/></c:marker>
+          <c:xVal><c:numRef><c:f>'${sheet1Name}'!$C$2:$C$${lastRow}</c:f></c:numRef></c:xVal>
+          <c:yVal><c:numRef><c:f>'${sheet1Name}'!$F$2:$F$${lastRow}</c:f></c:numRef></c:yVal>
+          <c:smooth val="0"/>
+        </c:ser>
+        <c:axId val="2001"/><c:axId val="2002"/>
+      </c:scatterChart>
+      <c:valAx>
+        <c:axId val="2001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/>
+        <c:majorGridlines/>
+        <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1000" b="1"/><a:t>Waktu (detik)</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+        <c:tickLblPos val="nextTo"/><c:crossAx val="2002"/><c:crosses val="autoZero"/>
+      </c:valAx>
+      <c:valAx>
+        <c:axId val="2002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/>
+        <c:majorGridlines/>
+        <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="id-ID" sz="1000" b="1"/><a:t>RPM</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+        <c:tickLblPos val="nextTo"/><c:crossAx val="2001"/><c:crosses val="autoZero"/>
+      </c:valAx>
+    </c:plotArea>
+    <c:legend><c:legendPos val="t"/><c:overlay val="0"/></c:legend>
+    <c:plotVisOnly val="1"/>
+  </c:chart>
+</c:chartSpace>`;
+
+      const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">
+  <xdr:twoCellAnchor>
+    <xdr:from><xdr:col>25</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
+    <xdr:to><xdr:col>37</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>22</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+    <xdr:graphicFrame macro="">
+      <xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="Chart Rekaman"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>
+      <xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>
+      <a:graphic>
+        <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart">
+          <c:chart r:id="rId1"/>
+        </a:graphicData>
+      </a:graphic>
+    </xdr:graphicFrame>
+    <xdr:clientData/>
+  </xdr:twoCellAnchor>
+</xdr:wsDr>`;
+
+      const files = [
+        {
+          name: '[Content_Types].xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>
+  <Override PartName="/xl/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>
+</Types>`
+        },
+        {
+          name: '_rels/.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`
+        },
+        {
+          name: 'xl/workbook.xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="${escapeXml(sheet1Name)}" sheetId="1" r:id="rId1"/>
+    <sheet name="${escapeXml(sheet2Name)}" sheetId="2" r:id="rId2"/>
+  </sheets>
+</workbook>`
+        },
+        {
+          name: 'xl/_rels/workbook.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`
+        },
+        {
+          name: 'xl/styles.xml',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="2">
+    <font><sz val="11"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="3">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill>
+  </fills>
+  <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="2">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+  </cellXfs>
+</styleSheet>`
+        },
+        { name: 'xl/worksheets/sheet1.xml', content: sheet1Xml },
+        {
+          name: 'xl/worksheets/_rels/sheet1.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>
+</Relationships>`
+        },
+        { name: 'xl/worksheets/sheet2.xml', content: sheet2Xml },
+        { name: 'xl/drawings/drawing1.xml', content: drawingXml },
+        {
+          name: 'xl/drawings/_rels/drawing1.xml.rels',
+          content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart1.xml"/>
+</Relationships>`
+        },
+        { name: 'xl/charts/chart1.xml', content: chartXml }
+      ];
+
+      const blob = createZipBlob(files);
+      const fname = `GASVOL_Rekaman_1s_${makeTimestampTag()}.xlsx`;
+      downloadBlob(blob, fname);
+      return fname;
+    }
+
+    /* =========================================================================
+       MINI GRAFIK LIVE PID TUNING (CONFIGURATION MODE)
+       ========================================================================= */
+    function renderPidMiniChart() {
+      const W = 640;
+      const H = 225;
+      const pad = { top: 24, right: 16, bottom: 26, left: 52 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      let parts = [`<rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220"/>`];
+      const hist = state.pidHistory;
+
+      if (hist.length < 2) {
+        parts.push(`<rect x="${pad.left}" y="${pad.top}" width="${plotW}" height="${plotH}" fill="none" stroke="#1e293b"/>`);
+        parts.push(`<text x="${pad.left + plotW / 2}" y="${pad.top + plotH / 2}" text-anchor="middle" fill="#64748b" font-family="Inter, Arial, sans-serif" font-size="12">Menunggu data real-time untuk grafik PID tuning...</text>`);
+        el.pidMiniSvgChart.innerHTML = parts.join('\n');
+        return;
+      }
+
+      if (state.pidChartMode === 'err') {
+        let maxAbs = 10;
+        for (const p of hist) {
+          const a = Math.abs(p.errPid);
+          if (a > maxAbs) maxAbs = a;
+        }
+        maxAbs = Math.ceil((maxAbs * 1.15) / 5) * 5;
+        const yMin = -maxAbs;
+        const yMax = maxAbs;
+        const mapX = idx => pad.left + (idx / (hist.length - 1)) * plotW;
+        const mapY = v => pad.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+        // Zona stabil ±2%
+        const yTop2 = mapY(2);
+        const yBot2 = mapY(-2);
+        parts.push(`<rect x="${pad.left}" y="${yTop2.toFixed(1)}" width="${plotW}" height="${Math.max(1, yBot2 - yTop2).toFixed(1)}" fill="rgba(16,185,129,0.16)"/>`);
+
+        // Grid & label
+        const ticks = [yMax, yMax / 2, 0, yMin / 2, yMin];
+        ticks.forEach(tv => {
+          const yp = mapY(tv);
+          const stroke = tv === 0 ? '#475569' : '#1e293b';
+          const dash = tv === 0 ? ' stroke-dasharray="4,3"' : '';
+          parts.push(`<line x1="${pad.left}" y1="${yp.toFixed(1)}" x2="${W - pad.right}" y2="${yp.toFixed(1)}" stroke="${stroke}"${dash}/>`);
+          parts.push(`<text x="${pad.left - 8}" y="${(yp + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-family="Consolas, monospace" font-size="10.5">${tv.toFixed(0)}%</text>`);
+        });
+
+        const pts = hist.map((p, i) => `${mapX(i).toFixed(1)},${mapY(p.errPid).toFixed(1)}`).join(' ');
+        parts.push(`<polyline fill="none" stroke="#f43f5e" stroke-width="2" points="${pts}"/>`);
+        parts.push(`<text x="${pad.left}" y="15" fill="#94a3b8" font-family="Inter, Arial, sans-serif" font-size="11">PID Error (%) • Zona Hijau = Toleransi Stabil ±2%</text>`);
+      } else {
+        let yMax = 500;
+        for (const p of hist) {
+          if (p.refRpm > yMax) yMax = p.refRpm;
+          if (p.actRpm > yMax) yMax = p.actRpm;
+        }
+        yMax = Math.ceil((yMax * 1.12) / 100) * 100;
+        const yMin = 0;
+        const mapX = idx => pad.left + (idx / (hist.length - 1)) * plotW;
+        const mapY = v => pad.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+        for (let i = 0; i <= 4; i++) {
+          const tv = (i / 4) * yMax;
+          const yp = mapY(tv);
+          parts.push(`<line x1="${pad.left}" y1="${yp.toFixed(1)}" x2="${W - pad.right}" y2="${yp.toFixed(1)}" stroke="#1e293b"/>`);
+          parts.push(`<text x="${pad.left - 8}" y="${(yp + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-family="Consolas, monospace" font-size="10.5">${tv.toFixed(0)}</text>`);
+        }
+
+        const ptsRef = hist.map((p, i) => `${mapX(i).toFixed(1)},${mapY(p.refRpm).toFixed(1)}`).join(' ');
+        const ptsAct = hist.map((p, i) => `${mapX(i).toFixed(1)},${mapY(p.actRpm).toFixed(1)}`).join(' ');
+        parts.push(`<polyline fill="none" stroke="#06b6d4" stroke-width="2" stroke-dasharray="5,3" points="${ptsRef}"/>`);
+        parts.push(`<polyline fill="none" stroke="#10b981" stroke-width="2.2" points="${ptsAct}"/>`);
+        parts.push(`<text x="${pad.left}" y="15" fill="#06b6d4" font-family="Inter, Arial, sans-serif" font-size="11">--- Ref RPM</text>`);
+        parts.push(`<text x="${pad.left + 84}" y="15" fill="#10b981" font-family="Inter, Arial, sans-serif" font-size="11">─── Actual RPM</text>`);
+      }
+
+      el.pidMiniSvgChart.innerHTML = parts.join('\n');
+    }
+
+    /* =========================================================================
+       WEB SERIAL API (115200 bps, 8-N-1)
+       ========================================================================= */
+    async function connectSerial() {
+      if (!('serial' in navigator)) {
+        showToast('Browser tidak mendukung Web Serial API. Gunakan Chrome/Edge atau Mode Simulasi.', 'error');
+        return;
+      }
+
+      try {
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: 'none' });
+
+        state.port = port;
+        state.connected = true;
+        state.rxBuffer = '';
+
+        const textDecoder = new TextDecoderStream();
+        state.readableClosed = port.readable.pipeTo(textDecoder.writable);
+        state.reader = textDecoder.readable.getReader();
+
+        const textEncoder = new TextEncoderStream();
+        state.writableClosed = textEncoder.readable.pipeTo(port.writable);
+        state.writer = textEncoder.writable.getWriter();
+
+        appendLog('SYS', 'Port serial terhubung (115200 bps, 8-N-1).');
+        showToast('Berhasil terhubung ke STM32F411 via USB-TTL.', 'success');
+        updateLockoutAndConnectionUI();
+
+        // Mulai membaca aliran UART
+        readSerialLoop();
+        // Otomatis minta parameter awal dari STM32
+        setTimeout(() => { if (state.connected) sendCommand('GET'); }, 350);
+      } catch (err) {
+        if (err && err.name !== 'NotFoundError') {
+          appendLog('ERR', `Gagal membuka port serial: ${err.message}`);
+          showToast(`Gagal membuka port: ${err.message}`, 'error');
+        }
+      }
+    }
+
+    async function readSerialLoop() {
+      try {
+        while (state.connected && state.reader) {
+          const { value, done } = await state.reader.read();
+          if (done) break;
+          if (value) {
+            state.rxBuffer += value;
+            const lines = state.rxBuffer.split(/\r?\n/);
+            state.rxBuffer = lines.pop();
+            for (const line of lines) {
+              handleIncomingLine(line);
+            }
+          }
+        }
+      } catch (err) {
+        if (state.connected) {
+          appendLog('ERR', `Koneksi serial terputus: ${err.message}`);
+          showToast('Koneksi USB-TTL terputus.', 'warning');
+          await disconnectSerial();
+        }
+      }
+    }
+
+    async function disconnectSerial() {
+      if (state.calibrating) {
+        showToast('Selesaikan proses kalibrasi sebelum memutus koneksi.', 'warning');
+        return;
+      }
+      if (state.recording) {
+        stopAutoRecordingAndSave('Koneksi USB-TTL diputus');
+      }
+      state.connected = false;
+      try {
+        if (state.reader) {
+          await state.reader.cancel().catch(() => {});
+          await state.readableClosed.catch(() => {});
+          state.reader = null;
+        }
+        if (state.writer) {
+          await state.writer.close().catch(() => {});
+          await state.writableClosed.catch(() => {});
+          state.writer = null;
+        }
+        if (state.port) {
+          await state.port.close().catch(() => {});
+          state.port = null;
+        }
+      } catch (err) {
+        appendLog('ERR', `Saat menutup port: ${err.message}`);
+      }
+      appendLog('SYS', 'Koneksi USB-TTL diputus.');
+      updateLockoutAndConnectionUI();
+    }
+
+    async function sendCommand(cmd) {
+      const clean = cmd.trim();
+      if (!clean) return;
+      appendLog('TX', clean);
+
+      if (state.simMode) {
+        handleSimCommand(clean);
+        return;
+      }
+      if (!state.connected || !state.writer) {
+        showToast('Tidak ada koneksi aktif (USB-TTL atau Simulasi).', 'warning');
+        return;
+      }
+      try {
+        await state.writer.write(clean + '\n');
+      } catch (err) {
+        appendLog('ERR', `Gagal mengirim "${clean}": ${err.message}`);
+        showToast(`Gagal kirim perintah: ${err.message}`, 'error');
+      }
+    }
+
+    /* =========================================================================
+       KALIBRASI OTOMATIS (VMIN, VMAX, RPM MAX, PAIR POLES) + LOCKOUT PENUH
+       ========================================================================= */
+    async function startCalibration(type) {
+      if (state.calibrating) return;
+      if (!state.connected && !state.simMode) {
+        showToast('Hubungkan USB-TTL atau aktifkan Mode Simulasi terlebih dahulu.', 'warning');
+        return;
+      }
+
+      if (type === 'RPMMAX') {
+        const ok = await showModal(
+          'Peringatan Keamanan Kalibrasi RPM Max',
+          'Motor akan diputar <strong>Open-Loop tanpa PID</strong> dengan Duty Cycle naik bertahap <strong>0% → 95%</strong> lalu ditahan pada <strong>95% selama 10 detik</strong>.<br><br>Pastikan roda/rotor bebas beban dan aman berputar penuh sebelum melanjutkan!',
+          'Mulai Kalibrasi RPM Max',
+          'btn-rose'
+        );
+        if (!ok) return;
+      }
+
+      state.calibrating = true;
+      state.activeCalType = type;
+      updateLockoutAndConnectionUI();
+
+      el.calProgressBox.classList.add('show');
+      el.calProgressFill.style.width = '0%';
+
+      if (type === 'VMIN' || type === 'VMAX') {
+        const label = type === 'VMIN' ? 'Vmin Throttle (0%)' : 'Vmax Throttle (100%)';
+        el.cfgMonStatus.textContent = `Status: Kalibrasi ${label} berjalan... (Semua tombol terkunci)`;
+        el.calPhaseText.textContent = `Membaca tegangan throttle PB0 (${label}) selama 10 detik...`;
+        sendCommand(`CAL ${type}`);
+
+        const durationMs = 10000;
+        const startMs = Date.now();
+        let sumV = 0;
+        let samples = 0;
+
+        state.calTimerId = setInterval(() => {
+          const elapsed = Date.now() - startMs;
+          const remain = Math.max(0, (durationMs - elapsed) / 1000);
+          const pct = Math.min(100, (elapsed / durationMs) * 100);
+
+          sumV += state.live.voltage;
+          samples++;
+          const avgV = sumV / samples;
+
+          el.calTimerText.textContent = `${remain.toFixed(1)} s`;
+          el.calProgressFill.style.width = `${pct.toFixed(1)}%`;
+          el.calMetaText.textContent = `Tegangan saat ini: ${state.live.voltage.toFixed(3)} V  •  Rata-rata (${samples} sampel): ${avgV.toFixed(3)} V`;
+
+          if (elapsed >= durationMs) {
+            finishCalibration(type, avgV, false);
+          }
+        }, 100);
+      } else if (type === 'RPMMAX') {
+        el.cfgMonStatus.textContent = 'Status: Kalibrasi RPM Max Open-Loop berjalan... (Semua tombol terkunci)';
+        el.calPhaseText.textContent = 'Fase 1/2: Menaikkan Duty PWM bertahap 0% → 95% (Open-Loop tanpa PID)...';
+        sendCommand('CAL RPMMAX');
+
+        const rampMs = 4000;
+        const holdMs = 10000;
+        const totalMs = rampMs + holdMs;
+        const startMs = Date.now();
+        let peakRpm = 0;
+        let holdSumRpm = 0;
+        let holdCount = 0;
+
+        if (state.simMode) {
+          state.sim.openLoopActive = true;
+          state.sim.openLoopDuty = 0;
+        }
+
+        state.calTimerId = setInterval(() => {
+          const elapsed = Date.now() - startMs;
+          const pct = Math.min(100, (elapsed / totalMs) * 100);
+          el.calProgressFill.style.width = `${pct.toFixed(1)}%`;
+
+          if (elapsed < rampMs) {
+            const rampDuty = (elapsed / rampMs) * 95.0;
+            if (state.simMode) state.sim.openLoopDuty = rampDuty;
+            const remPhase = Math.max(0, (rampMs - elapsed) / 1000);
+            el.calPhaseText.textContent = 'Fase 1/2: Menaikkan Duty PWM bertahap 0% → 95% (Open-Loop tanpa PID)...';
+            el.calTimerText.textContent = `Ramp ${remPhase.toFixed(1)} s`;
+            el.calMetaText.textContent = `Duty Target: ${rampDuty.toFixed(1)}%  •  Actual RPM: ${state.live.actRpm.toFixed(1)} RPM`;
+          } else {
+            if (state.simMode) state.sim.openLoopDuty = 95.0;
+            const holdElapsed = elapsed - rampMs;
+            const remHold = Math.max(0, (holdMs - holdElapsed) / 1000);
+            if (state.live.actRpm > peakRpm) peakRpm = state.live.actRpm;
+            holdSumRpm += state.live.actRpm;
+            holdCount++;
+
+            el.calPhaseText.textContent = 'Fase 2/2: Menahan Duty PWM 95% (Open-Loop) & mencatat RPM Maks...';
+            el.calTimerText.textContent = `Hold ${remHold.toFixed(1)} s`;
+            el.calMetaText.textContent = `Duty: ${state.live.duty.toFixed(1)}%  •  Actual RPM: ${state.live.actRpm.toFixed(1)} RPM  •  RPM Maks Tercatat: ${peakRpm.toFixed(1)} RPM`;
+          }
+
+          if (elapsed >= totalMs) {
+            if (state.simMode) {
+              state.sim.openLoopActive = false;
+              state.sim.openLoopDuty = 0;
+            }
+            const finalRpm = peakRpm > 10 ? peakRpm : (holdCount > 0 ? holdSumRpm / holdCount : state.live.actRpm);
+            finishCalibration('RPMMAX', finalRpm, false);
+          }
+        }, 100);
+      } else if (type === 'POLEPAIRS') {
+        state.calHallTransitions = 0;
+        el.cfgMonStatus.textContent = 'Status: Kalibrasi Pair Poles berjalan... (Semua tombol terkunci)';
+        el.calPhaseText.textContent = 'Putar motor secara manual 1 putaran penuh (360°) dalam 10 detik!';
+        sendCommand('CAL POLEPAIRS');
+
+        const durationMs = 10000;
+        const startMs = Date.now();
+        const simTargetTrans = Math.max(1, parseInt(state.sim.truePolePairs, 10) || 4) * 6;
+
+        state.calTimerId = setInterval(() => {
+          const elapsed = Date.now() - startMs;
+          const remain = Math.max(0, (durationMs - elapsed) / 1000);
+          const pct = Math.min(100, (elapsed / durationMs) * 100);
+
+          if (state.simMode) {
+            // Simulasikan user memutar poros motor 1 putaran penuh secara bertahap selama ~8.5 detik
+            const turnRatio = Math.min(1, elapsed / 8500);
+            state.calHallTransitions = Math.round(turnRatio * simTargetTrans);
+          }
+
+          const trans = state.calHallTransitions;
+          const estPoles = trans >= 3 ? Math.max(1, Math.min(64, Math.round(trans / 6))) : 0;
+
+          el.calTimerText.textContent = `${remain.toFixed(1)} s`;
+          el.calProgressFill.style.width = `${pct.toFixed(1)}%`;
+          el.calMetaText.textContent =
+            `Transisi Hall terdeteksi: ${trans}  •  Estimasi Pair Poles: ${estPoles > 0 ? estPoles + ' pair' : 'Menunggu putaran manual...'}`;
+
+          if (elapsed >= durationMs) {
+            if (trans >= 3) {
+              finishCalibration('POLEPAIRS', estPoles, false);
+            } else {
+              const currentPoles = Math.max(1, parseInt(document.getElementById('p_POLEPAIRS').value, 10) || 4);
+              showToast('Tidak ada transisi Hall terdeteksi selama 10 detik. Nilai Pair Poles dipertahankan.', 'warning');
+              finishCalibration('POLEPAIRS', currentPoles, true);
+            }
+          }
+        }, 100);
+      }
+    }
+
+    function finishCalibration(type, finalValue, fromHardware = false) {
+      if (state.calTimerId) {
+        clearInterval(state.calTimerId);
+        state.calTimerId = null;
+      }
+      if (state.simMode) {
+        state.sim.openLoopActive = false;
+        state.sim.openLoopDuty = 0;
+      }
+
+      if (type === 'VMIN') {
+        const vStr = finalValue.toFixed(3);
+        document.getElementById('p_VMIN').value = vStr;
+        if (!fromHardware) sendCommand(`SET VMIN ${vStr}`);
+        showToast(`Kalibrasi Vmin selesai! Nilai diperbarui: ${vStr} V`, 'success');
+      } else if (type === 'VMAX') {
+        const vStr = finalValue.toFixed(3);
+        document.getElementById('p_VMAX').value = vStr;
+        if (!fromHardware) sendCommand(`SET VMAX ${vStr}`);
+        showToast(`Kalibrasi Vmax selesai! Nilai diperbarui: ${vStr} V`, 'success');
+      } else if (type === 'RPMMAX') {
+        const rStr = finalValue.toFixed(1);
+        document.getElementById('p_MAXRPM').value = rStr;
+        if (!fromHardware) sendCommand(`SET MAXRPM ${rStr}`);
+        showToast(`Kalibrasi RPM Max selesai! Nilai diperbarui: ${rStr} RPM`, 'success');
+      } else if (type === 'POLEPAIRS') {
+        const pp = Math.max(1, Math.min(64, Math.round(finalValue)));
+        document.getElementById('p_POLEPAIRS').value = String(pp);
+        updatePoleTransHint();
+        if (!fromHardware) sendCommand(`SET POLEPAIRS ${pp}`);
+        showToast(`Kalibrasi Pair Poles selesai! Nilai diperbarui: ${pp} pair (${pp * 6} transisi Hall/putaran).`, 'success');
+      }
+
+      state.calibrating = false;
+      state.activeCalType = null;
+      state.calHallTransitions = 0;
+      el.calProgressBox.classList.remove('show');
+      el.cfgMonStatus.textContent = 'Status: Siap (Idle) • Hijau = Siap • Merah = Berjalan (Semua tombol terkunci)';
+      updateLockoutAndConnectionUI();
+    }
+
+    /* =========================================================================
+       MODE SIMULASI STM32F411CEU6 (MODEL FISIKA PID ORDE-2 REALISTIS)
+       ========================================================================= */
+    function startSimulator() {
+      if (state.connected) {
+        showToast('Putuskan koneksi USB-TTL sebelum masuk Mode Simulasi.', 'warning');
+        return;
+      }
+      state.simMode = true;
+      state.sim.cfg = readAllParamsFromUI();
+      state.sim.actRpm = 0;
+      state.sim.velRpmRate = 0;
+      state.sim.integral = 0;
+      state.sim.dFilt = 0;
+      state.sim.prevRpm = 0;
+      state.sim.openLoopActive = false;
+
+      appendLog('SYS', 'Mode Simulasi STM32F411CEU6 diaktifkan (10 Hz telemetry).');
+      showToast('Mode Simulasi aktif. Coba ubah slider PB0 atau tuning PID!', 'info');
+      updateLockoutAndConnectionUI();
+
+      state.sim.timer = setInterval(stepSimulator, 100);
+    }
+
+    function stopSimulator() {
+      if (state.calibrating) {
+        showToast('Selesaikan kalibrasi terlebih dahulu.', 'warning');
+        return;
+      }
+      if (state.recording) {
+        stopAutoRecordingAndSave('Mode Simulasi dimatikan');
+      }
+      state.simMode = false;
+      if (state.sim.timer) {
+        clearInterval(state.sim.timer);
+        state.sim.timer = null;
+      }
+      appendLog('SYS', 'Mode Simulasi dimatikan.');
+      updateLockoutAndConnectionUI();
+    }
+
+    function stepSimulator() {
+      const sim = state.sim;
+      const cfg = sim.cfg;
+      const dt = 0.1;
+      const volt = sim.voltPb0 + (Math.random() - 0.5) * 0.008;
+
+      let refRpm = 0;
+      let duty = 0;
+      let dirOut = sim.dir;
+      const maxMotorTrueRpm = 3280.0; // RPM fisik maksimum motor simulasi pada 95% duty
+
+      if (sim.openLoopActive) {
+        dirOut = 'FORWARD';
+        duty = sim.openLoopDuty;
+        refRpm = 0;
+        const targetPhys = (duty / 95.0) * maxMotorTrueRpm;
+        const accel = (targetPhys - sim.actRpm) * 2.8;
+        sim.actRpm = Math.max(0, sim.actRpm + accel * dt + (Math.random() - 0.5) * 6.0);
+        sim.integral = 0;
+      } else if (sim.dir === 'STOP' || (state.calibrating && state.activeCalType !== 'RPMMAX')) {
+        refRpm = 0;
+        duty = 0;
+        dirOut = 'STOP';
+        sim.integral = 0;
+        sim.actRpm = Math.max(0, sim.actRpm - 550 * dt);
+        sim.velRpmRate *= 0.6;
+      } else {
+        // Hitung % throttle dari V_PB0
+        let pct = 0;
+        if (volt > cfg.VMIN) {
+          pct = ((volt - cfg.VMIN) / Math.max(0.1, cfg.VMAX - cfg.VMIN)) * 100.0;
+          pct = Math.max(0, Math.min(100, pct));
+        }
+        refRpm = (pct / 100.0) * cfg.MAXRPM;
+
+        if (refRpm < 1.0) {
+          duty = 0;
+          sim.integral = 0;
+          sim.actRpm = Math.max(0, sim.actRpm - 500 * dt);
+          sim.velRpmRate *= 0.6;
+        } else {
+          // Simulasi PID dengan sedikit dinamika orde-2 agar efek Kp, Ki, Kd terasa nyata
+          const err = refRpm - sim.actRpm;
+          sim.integral = Math.max(-cfg.MAXDUTY, Math.min(cfg.MAXDUTY, sim.integral + cfg.KI * err * dt));
+          const dRaw = -(sim.actRpm - sim.prevRpm) / dt;
+          sim.dFilt = sim.dFilt * 0.6 + dRaw * 0.4;
+          duty = cfg.KP * err + sim.integral + cfg.KD * sim.dFilt;
+          duty = Math.max(0, Math.min(cfg.MAXDUTY, duty));
+
+          const targetRpm = (duty / 95.0) * maxMotorTrueRpm;
+          const force = (targetRpm - sim.actRpm) * 14.0 - sim.velRpmRate * 4.2;
+          sim.velRpmRate += force * dt;
+          sim.actRpm = Math.max(0, sim.actRpm + sim.velRpmRate * dt + (Math.random() - 0.5) * 4.5);
+        }
+      }
+
+      sim.prevRpm = sim.actRpm;
+      const errPct = refRpm > 1.0 ? ((refRpm - sim.actRpm) / refRpm) * 100.0 : 0.0;
+
+      const line = `Duty:${duty.toFixed(1)}% | ErrPID:${errPct.toFixed(1)}% | Ref:${refRpm.toFixed(1)} RPM | Act:${sim.actRpm.toFixed(1)} RPM | Dir:${dirOut} | V:${volt.toFixed(3)}V`;
+      handleIncomingLine(line);
+    }
+
+    function handleSimCommand(cmd) {
+      const upper = cmd.toUpperCase();
+      if (upper === 'GET') {
+        const pairs = PARAM_KEYS.map(k => `${k}=${state.sim.cfg[k]}`).join(' ');
+        setTimeout(() => handleIncomingLine(`CFG ${pairs}`), 60);
+      } else if (upper.startsWith('SET ')) {
+        const parts = cmd.trim().split(/\s+/);
+        if (parts.length >= 3) {
+          const key = parts[1].toUpperCase();
+          const val = parseFloat(parts[2]);
+          if (PARAM_KEYS.includes(key) && !Number.isNaN(val)) {
+            state.sim.cfg[key] = val;
+            setTimeout(() => handleIncomingLine(`OK:SET ${key}=${val}`), 40);
+          } else {
+            setTimeout(() => handleIncomingLine(`ERR:INVALID_PARAM ${key}`), 40);
+          }
+        }
+      } else if (upper === 'SAVE') {
+        setTimeout(() => handleIncomingLine('OK:SAVED'), 120);
+      } else if (upper === 'DEFAULT') {
+        state.sim.cfg = { ...DEFAULT_PARAMS };
+        const pairs = PARAM_KEYS.map(k => `${k}=${state.sim.cfg[k]}`).join(' ');
+        setTimeout(() => {
+          handleIncomingLine('OK:DEFAULT');
+          handleIncomingLine(`CFG ${pairs}`);
+        }, 80);
+      } else if (upper.startsWith('CAL ')) {
+        setTimeout(() => handleIncomingLine(`OK:${upper}_STARTED`), 40);
+      } else {
+        setTimeout(() => handleIncomingLine(`ERR:UNKNOWN_CMD ${cmd}`), 40);
+      }
+    }
+
+    /* =========================================================================
+       AKSI PARAMETER KONFIGURASI & PRESET JSON
+       ========================================================================= */
+    function readAllParamsFromUI() {
+      const obj = {};
+      PARAM_KEYS.forEach(k => {
+        const v = parseFloat(document.getElementById(`p_${k}`).value);
+        obj[k] = Number.isNaN(v) ? DEFAULT_PARAMS[k] : v;
+      });
+      return obj;
+    }
+
+    function writeAllParamsToUI(obj) {
+      PARAM_KEYS.forEach(k => {
+        if (obj[k] !== undefined && !Number.isNaN(parseFloat(obj[k]))) {
+          document.getElementById(`p_${k}`).value = obj[k];
+        }
+      });
+      updatePoleTransHint();
+    }
+
+    function sendSingleParam(key) {
+      const inp = document.getElementById(`p_${key}`);
+      let val = parseFloat(inp.value);
+      if (Number.isNaN(val)) {
+        showToast(`Nilai ${key} tidak valid.`, 'error');
+        return;
+      }
+      if (key === 'POLEPAIRS') {
+        val = Math.max(1, Math.min(64, Math.round(val)));
+        inp.value = String(val);
+        updatePoleTransHint();
+      }
+      sendCommand(`SET ${key} ${val}`);
+      showToast(`Parameter ${key} = ${val} dikirim ke RAM.`, 'info');
+    }
+
+    function stepPidParam(key, delta, decimals) {
+      const inp = document.getElementById(`p_${key}`);
+      const cur = parseFloat(inp.value) || 0;
+      const minV = parseFloat(inp.min) || 0;
+      const maxV = parseFloat(inp.max) || 100;
+      const next = Math.max(minV, Math.min(maxV, cur + delta));
+      inp.value = decimals === 0 ? String(Math.round(next)) : next.toFixed(decimals);
+      if (key === 'POLEPAIRS') updatePoleTransHint();
+      sendCommand(`SET ${key} ${inp.value}`);
+    }
+
+    async function sendAllParams() {
+      const cfg = readAllParamsFromUI();
+      if (cfg.VMAX <= cfg.VMIN + 0.05) {
+        showToast('Vmax Throttle harus lebih besar dari Vmin Throttle!', 'error');
+        return;
+      }
+      for (const k of PARAM_KEYS) {
+        await sendCommand(`SET ${k} ${cfg[k]}`);
+      }
+      showToast(`Semua ${PARAM_KEYS.length} parameter telah dikirim ke RAM STM32.`, 'success');
+    }
+
+    async function saveToFlash() {
+      if (state.live.dir !== 'STOP' && state.live.actRpm > 5) {
+        const proceed = await showModal(
+          'Peringatan Penyimpanan Flash STM32',
+          'Menulis ke Internal Flash (Sector 7) akan menghentikan CPU sementara (~50–150 ms).<br><br>Saat ini motor masih terdeteksi berputar (<strong>' + state.live.actRpm.toFixed(1) + ' RPM</strong>). Sangat disarankan menghentikan motor (<strong>STOP</strong>) terlebih dahulu!',
+          'Tetap Simpan ke Flash',
+          'btn-rose'
+        );
+        if (!proceed) return;
+      } else {
+        const proceed = await showModal(
+          'Simpan Permanen ke Flash',
+          'Semua parameter aktif di RAM akan ditulis ke Internal Flash STM32F411 sehingga tetap tersimpan meski daya dimatikan. Lanjutkan?',
+          'Simpan (SAVE)',
+          'btn-amber'
+        );
+        if (!proceed) return;
+      }
+      await sendAllParams();
+      await sendCommand('SAVE');
+    }
+
+    async function resetDefaultParams() {
+      const ok = await showModal(
+        'Reset Parameter Default',
+        'Kembalikan semua parameter PID, Throttle, dan Motor ke nilai bawaan pabrik?',
+        'Reset Default',
+        'btn-rose'
+      );
+      if (!ok) return;
+      writeAllParamsToUI(DEFAULT_PARAMS);
+      await sendCommand('DEFAULT');
+    }
+
+    function exportPresetJson() {
+      const payload = {
+        app: 'GASVOL Configurator',
+        exportedAt: new Date().toISOString(),
+        params: readAllParamsFromUI()
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const fname = `GASVOL_Configurator_Preset_${makeTimestampTag()}.json`;
+      downloadBlob(blob, fname);
+      showToast(`Preset diekspor ke ${fname}`, 'success');
+    }
+
+    function importPresetJson(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const params = parsed.params || parsed;
+          writeAllParamsToUI(params);
+          showToast('Preset berhasil dimuat ke form. Klik "Kirim Semua ke RAM (SET)" untuk menerapkan.', 'success');
+        } catch (err) {
+          showToast(`File preset JSON tidak valid: ${err.message}`, 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =========================================================================
+       EVENT LISTENERS & INISIALISASI APLIKASI
+       ========================================================================= */
+    function setSimDirection(dir) {
+      state.sim.dir = dir;
+      el.simDirStop.classList.toggle('active-dir', dir === 'STOP');
+      el.simDirFwd.classList.toggle('active-dir', dir === 'FORWARD');
+      el.simDirRev.classList.toggle('active-dir', dir === 'REVERSE');
+    }
+
+    function bindEvents() {
+      // Koneksi & Simulasi
+      el.btnConnect.addEventListener('click', () => {
+        if (state.connected) disconnectSerial();
+        else connectSerial();
+      });
+
+      el.btnSimToggle.addEventListener('click', () => {
+        if (state.simMode) stopSimulator();
+        else startSimulator();
+      });
+
+      el.simVoltSlider.addEventListener('input', () => {
+        const v = parseFloat(el.simVoltSlider.value);
+        state.sim.voltPb0 = v;
+        el.simVoltVal.textContent = `${v.toFixed(2)} V`;
+      });
+
+      el.simDirStop.addEventListener('click', () => setSimDirection('STOP'));
+      el.simDirFwd.addEventListener('click', () => setSimDirection('FORWARD'));
+      el.simDirRev.addEventListener('click', () => setSimDirection('REVERSE'));
+
+      // Switcher 2 Mode Utama
+      el.btnModeNormal.addEventListener('click', () => switchMode('normal'));
+      el.btnModeConfig.addEventListener('click', () => switchMode('config'));
+
+      // Tombol Mulai & Stop Perekaman Otomatis 1 Detik -> .XLSX (Normal Mode)
+      el.btnRecStart.addEventListener('click', startAutoRecording);
+      el.btnRecStop.addEventListener('click', () => stopAutoRecordingAndSave());
+
+      // Kontrol Grafik Normal Mode
+      el.inputSampleSec.addEventListener('change', applySampleInterval);
+      el.inputSampleSec.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          applySampleInterval();
+          el.inputSampleSec.blur();
+        }
+      });
+
+      el.selPlotStyle.addEventListener('change', () => renderSvgChart(el.liveSvgChart, 'dark'));
+      el.btnExportSvg.addEventListener('click', exportChartSvg);
+      el.btnExportXlsx.addEventListener('click', exportChartXlsx);
+
+      el.btnChartPause.addEventListener('click', () => {
+        state.chartPaused = !state.chartPaused;
+        el.btnChartPause.textContent = state.chartPaused ? 'Resume' : 'Pause';
+        el.btnChartPause.classList.toggle('btn-amber', state.chartPaused);
+        updateSampleBadge();
+      });
+
+      el.btnChartReset.addEventListener('click', () => {
+        state.records = [];
+        state.startTimeMs = null;
+        state.lastRecordMs = 0;
+        renderSvgChart(el.liveSvgChart, 'dark');
+        updateSampleBadge();
+        showToast('Data grafik Normal Mode telah direset.', 'info');
+      });
+
+      // Checkbox Sumbu X (Mutually Exclusive)
+      document.querySelectorAll('.chk-x').forEach(chk => {
+        chk.addEventListener('change', () => {
+          if (chk.checked) {
+            document.querySelectorAll('.chk-x').forEach(other => {
+              if (other !== chk) other.checked = false;
+            });
+          } else {
+            // Pastikan selalu ada minimal 1 sumbu X terpilih
+            chk.checked = true;
+          }
+          renderSvgChart(el.liveSvgChart, 'dark');
+        });
+      });
+
+      // Checkbox Sumbu Y (Multi)
+      document.querySelectorAll('.chk-y').forEach(chk => {
+        chk.addEventListener('change', () => renderSvgChart(el.liveSvgChart, 'dark'));
+      });
+
+      // Live PID Tuning Controls (Configuration Mode)
+      el.btnPidChartErr.addEventListener('click', () => {
+        state.pidChartMode = 'err';
+        el.btnPidChartErr.classList.add('active');
+        el.btnPidChartRpm.classList.remove('active');
+        renderPidMiniChart();
+      });
+
+      el.btnPidChartRpm.addEventListener('click', () => {
+        state.pidChartMode = 'rpm';
+        el.btnPidChartRpm.classList.add('active');
+        el.btnPidChartErr.classList.remove('active');
+        renderPidMiniChart();
+      });
+
+      el.btnResetPidStats.addEventListener('click', resetPidStats);
+
+      el.btnStepKpMinus.addEventListener('click', () => stepPidParam('KP', -0.005, 3));
+      el.btnStepKpPlus.addEventListener('click', () => stepPidParam('KP', 0.005, 3));
+      el.btnSetKp.addEventListener('click', () => sendSingleParam('KP'));
+
+      el.btnStepKiMinus.addEventListener('click', () => stepPidParam('KI', -0.010, 3));
+      el.btnStepKiPlus.addEventListener('click', () => stepPidParam('KI', 0.010, 3));
+      el.btnSetKi.addEventListener('click', () => sendSingleParam('KI'));
+
+      el.btnStepKdMinus.addEventListener('click', () => stepPidParam('KD', -0.0002, 4));
+      el.btnStepKdPlus.addEventListener('click', () => stepPidParam('KD', 0.0002, 4));
+      el.btnSetKd.addEventListener('click', () => sendSingleParam('KD'));
+
+      // 4 Tombol Kalibrasi Otomatis
+      el.btnCalVmin.addEventListener('click', () => startCalibration('VMIN'));
+      el.btnCalVmax.addEventListener('click', () => startCalibration('VMAX'));
+      el.btnCalRpmMax.addEventListener('click', () => startCalibration('RPMMAX'));
+      el.btnCalPolePairs.addEventListener('click', () => startCalibration('POLEPAIRS'));
+
+      // Kontrol Cepat Setting Pair Poles
+      el.btnStepPoleMinus.addEventListener('click', () => stepPidParam('POLEPAIRS', -1, 0));
+      el.btnStepPolePlus.addEventListener('click', () => stepPidParam('POLEPAIRS', 1, 0));
+      el.btnSetPolePairs.addEventListener('click', () => sendSingleParam('POLEPAIRS'));
+      document.getElementById('p_POLEPAIRS').addEventListener('input', updatePoleTransHint);
+
+      // Tombol Aksi Konfigurasi & Preset
+      el.btnGetCfg.addEventListener('click', () => sendCommand('GET'));
+      el.btnSetCfg.addEventListener('click', sendAllParams);
+      el.btnSaveFlash.addEventListener('click', saveToFlash);
+      el.btnResetDefault.addEventListener('click', resetDefaultParams);
+      el.btnExportPreset.addEventListener('click', exportPresetJson);
+      el.btnImportPreset.addEventListener('click', () => el.presetFileInput.click());
+      el.presetFileInput.addEventListener('change', (e) => {
+        importPresetJson(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      // Konsol Serial Collapsible
+      el.btnToggleConsole.addEventListener('click', () => {
+        const open = el.consoleBody.classList.toggle('open');
+        el.btnToggleConsole.textContent = open ? 'Tutup Konsol' : 'Buka Konsol';
+      });
+
+      el.btnClearLog.addEventListener('click', () => {
+        el.consoleBox.innerHTML = '';
+      });
+
+      el.btnSendManual.addEventListener('click', () => {
+        const val = el.manualCmdInput.value.trim();
+        if (val) {
+          sendCommand(val);
+          el.manualCmdInput.value = '';
+        }
+      });
+
+      el.manualCmdInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          el.btnSendManual.click();
+        }
+      });
+    }
+
+    function initApp() {
+      if (!('serial' in navigator)) {
+        el.webSerialWarning.classList.add('show');
+      }
+      bindEvents();
+      updatePoleTransHint();
+      updateLockoutAndConnectionUI();
+      updateLiveDisplays();
+      updateSampleBadge();
+      renderSvgChart(el.liveSvgChart, 'dark');
+      renderPidMiniChart();
+      appendLog('SYS', 'GASVOL Configurator siap. Hubungkan USB-TTL (115200 bps) atau aktifkan Mode Simulasi.');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
