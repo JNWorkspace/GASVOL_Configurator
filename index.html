@@ -975,16 +975,116 @@
 
     .cal-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
       gap: 14px;
     }
 
-    @media (max-width: 1120px) {
-      .cal-grid { grid-template-columns: repeat(2, 1fr); }
+    .cal-duty-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
     }
 
-    @media (max-width: 640px) {
-      .cal-grid { grid-template-columns: 1fr; }
+    .cal-duty-input {
+      width: 64px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      color: var(--cyan);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 3px 6px;
+      outline: none;
+    }
+
+    .cal-duty-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .cal-duty-input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .param-card-full {
+      grid-column: 1 / -1;
+    }
+
+    .hall-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .hall-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+    }
+
+    .hall-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+
+    .hall-table th,
+    .hall-table td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .hall-table th {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      background: rgba(30, 41, 59, 0.55);
+    }
+
+    .hall-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .hall-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+
+    .hall-pill-fwd {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .hall-pill-rev {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.35);
     }
 
     .cal-card {
@@ -1767,6 +1867,21 @@
               Motor bebas putar (PWM OFF). Anda diberi waktu <strong>10 detik</strong> untuk memutar motor secara manual <strong>1 putaran penuh (360°)</strong> guna menghitung <strong>Pair Poles</strong> otomatis.
             </div>
           </div>
+
+          <!-- Tombol 5: Kalibrasi Pola Hall Otomatis (Auto-Hall Learning) -->
+          <div class="cal-card">
+            <button id="btnCalHall" class="cal-btn" data-lockable="true">Kalibrasi Pola Hall Otomatis</button>
+            <label class="cal-duty-row" for="inputCalHallDuty">
+              <span>Duty Uji Hall (5–30%):</span>
+              <span>
+                <input type="number" id="inputCalHallDuty" class="cal-duty-input" min="5" max="30" step="1" value="15" data-lockable="true">
+                <strong class="mono" style="margin-left:3px;">%</strong>
+              </span>
+            </label>
+            <div class="cal-desc">
+              Mengunci rotor pada <strong>6 sudut medan stator</strong> secara pelan untuk memetakan urutan <strong>Sensor Hall</strong> motor baru, lalu melakukan verifikasi putar singkat otomatis.
+            </div>
+          </div>
         </div>
 
         <!-- Progress Bar & Countdown Kalibrasi Aktif -->
@@ -1871,6 +1986,43 @@
                 <input type="number" id="p_DEADUS" class="param-input" step="1" min="1" max="5" value="2" data-lockable="true">
                 <span class="input-unit">µs</span>
               </div>
+            </div>
+          </div>
+
+          <!-- Kartu 3: Pola Sensor Hall & Komutasi 6-Step (Otomatis / Dapat Dibalik Arah) -->
+          <div class="param-card param-card-full">
+            <div class="param-card-title">
+              <span>Pola Sensor Hall &amp; Tabel Komutasi 6-Step Aktif</span>
+              <span id="hallInvStatusBadge" class="badge badge-connected mono" style="padding:3px 10px; font-size:0.72rem;">Arah: Normal (HALLINV=0)</span>
+            </div>
+
+            <div class="hall-summary-bar">
+              <div style="display:flex; flex-direction:column; gap:2px;">
+                <span class="strip-label">Peta Hall Aktif (Indeks Hall 1..6 → Step 0..5)</span>
+                <span id="hallMapSummaryText" class="mono" style="font-size:0.84rem; font-weight:700; color:var(--cyan);">HALLMAP = 4,2,3,0,5,1</span>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+                <button id="btnToggleHallInv" class="btn btn-amber btn-sm" type="button" data-lockable="true">
+                  Balik Arah Motor (Forward ↔ Reverse)
+                </button>
+              </div>
+            </div>
+
+            <div class="hall-table-wrap">
+              <table class="hall-table" aria-label="Tabel Pemetaan Sensor Hall 6-Step">
+                <thead>
+                  <tr>
+                    <th>State Hall (PA7·PA6·PA5)</th>
+                    <th>Step Index</th>
+                    <th>Komutasi Forward (High PWM + Low ON)</th>
+                    <th>Komutasi Reverse (High PWM + Low ON)</th>
+                  </tr>
+                </thead>
+                <tbody id="hallMapTableBody"></tbody>
+              </table>
+            </div>
+            <div style="font-size:0.74rem; color:var(--text-secondary);">
+              <strong>Catatan:</strong> Setelah menjalankan <strong>Kalibrasi Pola Hall Otomatis</strong>, jika arah maju motor terbalik dengan arah fisik yang diinginkan, cukup klik <strong>Balik Arah Motor (Forward ↔ Reverse)</strong> lalu tekan <strong>Simpan ke Flash (SAVE)</strong> tanpa perlu mengubah kabel.
             </div>
           </div>
         </div>
@@ -1994,6 +2146,19 @@
       POLEPAIRS: 4
     };
 
+    // 6 Vektor Komutasi Stator (1=PA8/PA9, 2=PA10/PA11, 3=PA15/PB3)
+    const STEP_SEQ_META = [
+      { idx: 0, label: 'PA8 (PWM) + PA11 (ON)', short: 'F1+ F2-' },
+      { idx: 1, label: 'PA8 (PWM) + PB3 (ON)',  short: 'F1+ F3-' },
+      { idx: 2, label: 'PA10 (PWM) + PB3 (ON)', short: 'F2+ F3-' },
+      { idx: 3, label: 'PA10 (PWM) + PA9 (ON)', short: 'F2+ F1-' },
+      { idx: 4, label: 'PA15 (PWM) + PA9 (ON)', short: 'F3+ F1-' },
+      { idx: 5, label: 'PA15 (PWM) + PA11 (ON)',short: 'F3+ F2-' }
+    ];
+
+    const DEFAULT_HALL_MAP = [4, 2, 3, 0, 5, 1]; // Untuk Hall 1..6 (001..110)
+    const DEFAULT_HALL_INV = 0;
+
     const SERIES_META = {
       time:    { label: 'Waktu (detik)',         unit: 's',   color: '#94a3b8' },
       timeMin: { label: 'Waktu (menit)',         unit: 'mnt', color: '#94a3b8' },
@@ -2009,9 +2174,15 @@
       connected: false,
       simMode: false,
       calibrating: false,    // true saat salah satu tombol kalibrasi berwarna MERAH
-      activeCalType: null,   // 'VMIN' | 'VMAX' | 'RPMMAX' | 'POLEPAIRS' | null
+      activeCalType: null,   // 'VMIN' | 'VMAX' | 'RPMMAX' | 'POLEPAIRS' | 'HALL' | null
       calTimerId: null,
       calHallTransitions: 0, // Jumlah transisi Hall live saat CAL POLEPAIRS
+      calHallPhaseMsg: '',   // Pesan progres live saat CAL HALL
+      calHallProgressPct: 0, // Persentase progres saat CAL HALL
+
+      // Konfigurasi Pola Hall Aktif (Hall 1..6 -> Step 0..5)
+      hallMap: [...DEFAULT_HALL_MAP],
+      hallInvert: DEFAULT_HALL_INV,
 
       // Web Serial
       port: null,
@@ -2061,6 +2232,8 @@
       sim: {
         timer: null,
         cfg: { ...DEFAULT_PARAMS },
+        hallMap: [...DEFAULT_HALL_MAP],
+        hallInvert: DEFAULT_HALL_INV,
         voltPb0: 1.65,
         dir: 'FORWARD',
         actRpm: 0,
@@ -2153,6 +2326,12 @@
       btnCalVmax: document.getElementById('btnCalVmax'),
       btnCalRpmMax: document.getElementById('btnCalRpmMax'),
       btnCalPolePairs: document.getElementById('btnCalPolePairs'),
+      btnCalHall: document.getElementById('btnCalHall'),
+      inputCalHallDuty: document.getElementById('inputCalHallDuty'),
+      btnToggleHallInv: document.getElementById('btnToggleHallInv'),
+      hallInvStatusBadge: document.getElementById('hallInvStatusBadge'),
+      hallMapSummaryText: document.getElementById('hallMapSummaryText'),
+      hallMapTableBody: document.getElementById('hallMapTableBody'),
       btnStepPoleMinus: document.getElementById('btnStepPoleMinus'),
       btnStepPolePlus: document.getElementById('btnStepPolePlus'),
       btnSetPolePairs: document.getElementById('btnSetPolePairs'),
@@ -2299,6 +2478,9 @@
         el.btnCalVmax.disabled = !linkActive;
         el.btnCalRpmMax.disabled = !linkActive;
         el.btnCalPolePairs.disabled = !linkActive;
+        el.btnCalHall.disabled = !linkActive;
+        el.inputCalHallDuty.disabled = !linkActive;
+        el.btnToggleHallInv.disabled = !linkActive;
         el.btnStepPoleMinus.disabled = !linkActive;
         el.btnStepPolePlus.disabled = !linkActive;
         el.btnSetPolePairs.disabled = !linkActive;
@@ -2330,6 +2512,45 @@
       el.btnCalVmax.classList.toggle('cal-active', state.activeCalType === 'VMAX');
       el.btnCalRpmMax.classList.toggle('cal-active', state.activeCalType === 'RPMMAX');
       el.btnCalPolePairs.classList.toggle('cal-active', state.activeCalType === 'POLEPAIRS');
+      el.btnCalHall.classList.toggle('cal-active', state.activeCalType === 'HALL');
+    }
+
+    function parseHallMapString(str) {
+      if (!str) return null;
+      const arr = String(str).split(',').map(x => parseInt(x.trim(), 10));
+      if (arr.length !== 6) return null;
+      const seen = new Set();
+      for (const n of arr) {
+        if (Number.isNaN(n) || n < 0 || n > 5 || seen.has(n)) return null;
+        seen.add(n);
+      }
+      return arr;
+    }
+
+    function renderHallMapTable() {
+      const inv = state.hallInvert ? 1 : 0;
+      el.hallMapSummaryText.textContent = `HALLMAP = ${state.hallMap.join(',')}`;
+      el.hallInvStatusBadge.textContent = inv ? 'Arah: Terbalik (HALLINV=1)' : 'Arah: Normal (HALLINV=0)';
+      el.hallInvStatusBadge.className = inv ? 'badge badge-sim mono' : 'badge badge-connected mono';
+
+      let rowsHtml = '';
+      for (let h = 1; h <= 6; h++) {
+        const bin = h.toString(2).padStart(3, '0');
+        const baseStep = state.hallMap[h - 1];
+        const fwdStep = inv ? ((baseStep + 3) % 6) : baseStep;
+        const revStep = (fwdStep + 3) % 6;
+        const fwdMeta = STEP_SEQ_META[fwdStep];
+        const revMeta = STEP_SEQ_META[revStep];
+
+        rowsHtml += `
+          <tr>
+            <td class="mono" style="font-weight:700;">Hall ${h} (${bin})</td>
+            <td class="mono">Step ${fwdStep}</td>
+            <td><span class="hall-pill hall-pill-fwd">${fwdMeta.short} • ${fwdMeta.label}</span></td>
+            <td><span class="hall-pill hall-pill-rev">${revMeta.short} • ${revMeta.label}</span></td>
+          </tr>`;
+      }
+      el.hallMapTableBody.innerHTML = rowsHtml;
     }
 
     function updatePoleTransHint() {
@@ -2408,13 +2629,88 @@
         return;
       }
 
-      // 4. Cek event selesai kalibrasi dari hardware (contoh: CAL_DONE:VMIN=0.812 atau CAL_DONE:POLEPAIRS=4)
+      // 3c. Cek progres live kalibrasi Pola Hall dari hardware (CAL_PROG:HALL=...)
+      const mHallProg = line.match(/^CAL_PROG[:\s]+HALL[\s=]+(.+)$/i);
+      if (mHallProg && state.calibrating && state.activeCalType === 'HALL') {
+        const info = mHallProg[1].trim();
+        state.calHallPhaseMsg = info;
+        const mStep = info.match(/(\d+)\/6/);
+        if (mStep) {
+          const sNum = parseInt(mStep[1], 10);
+          state.calHallProgressPct = Math.min(82, Math.round((sNum / 6) * 78));
+        } else if (/PASS2/i.test(info)) {
+          state.calHallProgressPct = 55;
+        } else if (/VERIFY/i.test(info)) {
+          state.calHallProgressPct = 90;
+        }
+        el.calPhaseText.textContent = `Auto-Hall: ${info}`;
+        el.calProgressFill.style.width = `${state.calHallProgressPct}%`;
+        el.calMetaText.textContent = `Status STM32: ${info}`;
+        return;
+      }
+
+      // 3d. Cek kegagalan kalibrasi Pola Hall dari hardware (CAL_FAIL:HALL=...)
+      const mHallFail = line.match(/^CAL_FAIL[:\s]+HALL[\s=]+(.+)$/i);
+      if (mHallFail && state.calibrating && state.activeCalType === 'HALL') {
+        cancelHallCalibrationWithError(mHallFail[1].trim());
+        return;
+      }
+
+      // 4. Cek event selesai kalibrasi Pola Hall dari hardware (CAL_DONE:HALL=4,2,3,0,5,1)
+      const mHallDone = line.match(/^CAL_DONE[:\s]+HALL[\s=]+([\d,\s]+)/i);
+      if (mHallDone && state.calibrating && state.activeCalType === 'HALL') {
+        const parsedMap = parseHallMapString(mHallDone[1]);
+        if (parsedMap) {
+          finishCalibration('HALL', parsedMap, true);
+        } else {
+          cancelHallCalibrationWithError('Format HALLMAP tidak valid: ' + mHallDone[1]);
+        }
+        return;
+      }
+
+      // 4b. Cek event selesai kalibrasi numerik dari hardware (contoh: CAL_DONE:VMIN=0.812 atau CAL_DONE:POLEPAIRS=4)
       const mCalDone = line.match(/^CAL_DONE[:\s]+(VMIN|VMAX|RPMMAX|POLEPAIRS)[\s=]+([\d.]+)/i);
       if (mCalDone && state.calibrating) {
         const calType = mCalDone[1].toUpperCase();
         const calVal = parseFloat(mCalDone[2]);
         if (!Number.isNaN(calVal)) {
           finishCalibration(calType, calVal, true);
+        }
+        return;
+      }
+
+      // 5. Cek balasan CFG (mendukung format `CFG KP=... VMIN=... POLEPAIRS=... HALLMAP=... HALLINV=...`)
+      if (/^CFG[:\s]/i.test(line)) {
+        const body = line.replace(/^CFG[:\s]+/i, '');
+        const tokens = body.split(/[\s]+/);
+        let count = 0;
+        tokens.forEach(tok => {
+          const eqIdx = tok.indexOf('=');
+          if (eqIdx > 0) {
+            const key = tok.slice(0, eqIdx).trim().toUpperCase();
+            const val = tok.slice(eqIdx + 1).trim();
+            if (key === 'HALLMAP') {
+              const parsed = parseHallMapString(val);
+              if (parsed) {
+                state.hallMap = parsed;
+                count++;
+              }
+            } else if (key === 'HALLINV') {
+              state.hallInvert = parseInt(val, 10) ? 1 : 0;
+              count++;
+            } else {
+              const inp = document.getElementById(`p_${key}`);
+              if (inp) {
+                inp.value = val;
+                count++;
+              }
+            }
+          }
+        });
+        updatePoleTransHint();
+        renderHallMapTable();
+        if (count > 0) {
+          showToast(`Berhasil membaca ${count} parameter (termasuk pola Hall) dari STM32.`, 'success');
         }
         return;
       }
@@ -3211,7 +3507,9 @@
         ssDur: cfg.SSDUR,
         stopRpm: cfg.STOPRPM,
         deadUs: cfg.DEADUS,
-        polePairs: cfg.POLEPAIRS
+        polePairs: cfg.POLEPAIRS,
+        hallMap: state.hallMap.join(','),
+        hallInv: state.hallInvert
       });
 
       updateRecordingUI();
@@ -3395,7 +3693,8 @@
         ['Parameter Akhir: Kp / Ki / Kd', `${lastSnap.kp} / ${lastSnap.ki} / ${lastSnap.kd}`],
         ['Parameter Akhir: Vmin / Vmax (V)', `${lastSnap.vmin} V / ${lastSnap.vmax} V`],
         ['Parameter Akhir: Max Duty / Max RPM', `${lastSnap.maxDuty}% / ${lastSnap.maxRpm} RPM`],
-        ['Parameter Akhir: Pair Poles', `${lastSnap.polePairs} pair (${lastSnap.polePairs * 6} transisi Hall/rev)`]
+        ['Parameter Akhir: Pair Poles', `${lastSnap.polePairs} pair (${lastSnap.polePairs * 6} transisi Hall/rev)`],
+        ['Parameter Akhir: Pola Hall (HALLMAP / INV)', `${lastSnap.hallMap} (HALLINV=${lastSnap.hallInv})`]
       ];
 
       let sumRowsXml = '<row r="1">' +
@@ -3794,6 +4093,19 @@
           'btn-rose'
         );
         if (!ok) return;
+      } else if (type === 'HALL') {
+        let hallDuty = parseFloat(el.inputCalHallDuty.value);
+        if (Number.isNaN(hallDuty) || hallDuty < 5) hallDuty = 5;
+        if (hallDuty > 30) hallDuty = 30;
+        el.inputCalHallDuty.value = String(Math.round(hallDuty));
+
+        const ok = await showModal(
+          'Konfirmasi Kalibrasi Pola Hall Otomatis',
+          `STM32 akan menggerakkan rotor secara bertahap pada <strong>6 sudut medan stator</strong> (Duty aman <strong>${Math.round(hallDuty)}%</strong>) untuk mendeteksi urutan sensor Hall motor baru, lalu melakukan <strong>uji putar singkat (~1 detik)</strong> untuk verifikasi.<br><br>Pastikan poros/roda motor <strong>bebas hambatan</strong> dan gunakan PSU berbatas arus jika baru pertama kali mencoba motor baru!`,
+          'Mulai Auto-Hall',
+          'btn-amber'
+        );
+        if (!ok) return;
       }
 
       state.calibrating = true;
@@ -3922,7 +4234,79 @@
             }
           }
         }, 100);
+      } else if (type === 'HALL') {
+        const hallDuty = Math.max(5, Math.min(30, Math.round(parseFloat(el.inputCalHallDuty.value) || 15)));
+        state.calHallPhaseMsg = 'Menginisialisasi pemindaian 6 sudut stator...';
+        state.calHallProgressPct = 5;
+
+        el.cfgMonStatus.textContent = 'Status: Kalibrasi Pola Hall Otomatis berjalan... (Semua tombol terkunci)';
+        el.calPhaseText.textContent = `Auto-Hall: Pre-align & memindai 6 sudut medan stator (Duty ${hallDuty}%)...`;
+        el.calProgressFill.style.width = '5%';
+        el.calMetaText.textContent = `Menunggu respon langkah 1/6 hingga 6/6 dari STM32...`;
+        sendCommand(`CAL HALL ${hallDuty}`);
+
+        const startMs = Date.now();
+        if (state.simMode) {
+          // Simulasi realistis 6 step alignment + verifikasi putar (~5.5 detik)
+          const simCandidates = [
+            [4, 2, 3, 0, 5, 1],
+            [1, 3, 2, 5, 0, 4],
+            [2, 4, 3, 1, 5, 0]
+          ];
+          const chosenMap = simCandidates[Math.floor(Math.random() * simCandidates.length)];
+          const simHallOrder = [5, 4, 6, 2, 3, 1];
+          const totalSimMs = 5400;
+
+          state.calTimerId = setInterval(() => {
+            const elapsed = Date.now() - startMs;
+            const remain = Math.max(0, (totalSimMs - elapsed) / 1000);
+            const pct = Math.min(100, (elapsed / totalSimMs) * 100);
+            el.calTimerText.textContent = `${remain.toFixed(1)} s`;
+            el.calProgressFill.style.width = `${pct.toFixed(1)}%`;
+
+            if (elapsed < 3800) {
+              const stepIdx = Math.min(5, Math.floor((elapsed / 3800) * 6));
+              const hVal = simHallOrder[stepIdx];
+              el.calPhaseText.textContent = `Auto-Hall (Simulasi): Memindai sudut ${stepIdx + 1}/6 (Duty ${hallDuty}%)...`;
+              el.calMetaText.textContent = `Sudut ke-${stepIdx + 1}/6 → Terbaca Hall ${hVal} (${hVal.toString(2).padStart(3, '0')})`;
+            } else {
+              el.calPhaseText.textContent = `Auto-Hall (Simulasi): Verifikasi putaran singkat dengan tabel Hall baru...`;
+              el.calMetaText.textContent = `RPM Verifikasi: ~${(hallDuty * 28).toFixed(0)} RPM • Arah stabil!`;
+            }
+
+            if (elapsed >= totalSimMs) {
+              state.sim.hallMap = [...chosenMap];
+              finishCalibration('HALL', chosenMap, true);
+            }
+          }, 120);
+        } else {
+          // Hardware nyata: pantau timer & timeout pengaman 16 detik (cukup untuk Pass 1 + Pass 2 + Verify)
+          const timeoutMs = 16000;
+          state.calTimerId = setInterval(() => {
+            const elapsed = Date.now() - startMs;
+            const elapsedSec = (elapsed / 1000).toFixed(1);
+            el.calTimerText.textContent = `${elapsedSec} s`;
+
+            if (elapsed >= timeoutMs) {
+              cancelHallCalibrationWithError('Timeout menunggu respon CAL_DONE:HALL dari STM32. Pastikan firmware terbaru sudah di-flash.');
+            }
+          }, 150);
+        }
       }
+    }
+
+    function cancelHallCalibrationWithError(reasonMsg) {
+      if (state.calTimerId) {
+        clearInterval(state.calTimerId);
+        state.calTimerId = null;
+      }
+      state.calibrating = false;
+      state.activeCalType = null;
+      el.calProgressBox.classList.remove('show');
+      el.cfgMonStatus.textContent = 'Status: Siap (Idle) • Hijau = Siap • Merah = Berjalan (Semua tombol terkunci)';
+      updateLockoutAndConnectionUI();
+      showToast(`Kalibrasi Pola Hall gagal: ${reasonMsg}`, 'error');
+      appendLog('ERR', `CAL HALL GAGAL: ${reasonMsg}`);
     }
 
     function finishCalibration(type, finalValue, fromHardware = false) {
@@ -3956,6 +4340,13 @@
         updatePoleTransHint();
         if (!fromHardware) sendCommand(`SET POLEPAIRS ${pp}`);
         showToast(`Kalibrasi Pair Poles selesai! Nilai diperbarui: ${pp} pair (${pp * 6} transisi Hall/putaran).`, 'success');
+      } else if (type === 'HALL') {
+        if (Array.isArray(finalValue) && finalValue.length === 6) {
+          state.hallMap = [...finalValue];
+          renderHallMapTable();
+          if (!fromHardware) sendCommand(`SET HALLMAP ${state.hallMap.join(',')}`);
+          showToast(`Kalibrasi Pola Hall selesai! HALLMAP=${state.hallMap.join(',')}. Klik SAVE untuk simpan permanen ke Flash.`, 'success');
+        }
       }
 
       state.calibrating = false;
@@ -4074,27 +4465,45 @@
       const upper = cmd.toUpperCase();
       if (upper === 'GET') {
         const pairs = PARAM_KEYS.map(k => `${k}=${state.sim.cfg[k]}`).join(' ');
-        setTimeout(() => handleIncomingLine(`CFG ${pairs}`), 60);
+        const hallExtra = `HALLMAP=${state.sim.hallMap.join(',')} HALLINV=${state.sim.hallInvert}`;
+        setTimeout(() => handleIncomingLine(`CFG ${pairs} ${hallExtra}`), 60);
       } else if (upper.startsWith('SET ')) {
         const parts = cmd.trim().split(/\s+/);
         if (parts.length >= 3) {
           const key = parts[1].toUpperCase();
-          const val = parseFloat(parts[2]);
-          if (PARAM_KEYS.includes(key) && !Number.isNaN(val)) {
-            state.sim.cfg[key] = val;
-            setTimeout(() => handleIncomingLine(`OK:SET ${key}=${val}`), 40);
+          if (key === 'HALLMAP') {
+            const parsed = parseHallMapString(parts[2]);
+            if (parsed) {
+              state.sim.hallMap = parsed;
+              setTimeout(() => handleIncomingLine(`OK:SET HALLMAP=${parsed.join(',')}`), 40);
+            } else {
+              setTimeout(() => handleIncomingLine('ERR:INVALID_HALLMAP'), 40);
+            }
+          } else if (key === 'HALLINV') {
+            const inv = parseInt(parts[2], 10) ? 1 : 0;
+            state.sim.hallInvert = inv;
+            setTimeout(() => handleIncomingLine(`OK:SET HALLINV=${inv}`), 40);
           } else {
-            setTimeout(() => handleIncomingLine(`ERR:INVALID_PARAM ${key}`), 40);
+            const val = parseFloat(parts[2]);
+            if (PARAM_KEYS.includes(key) && !Number.isNaN(val)) {
+              state.sim.cfg[key] = val;
+              setTimeout(() => handleIncomingLine(`OK:SET ${key}=${val}`), 40);
+            } else {
+              setTimeout(() => handleIncomingLine(`ERR:INVALID_PARAM ${key}`), 40);
+            }
           }
         }
       } else if (upper === 'SAVE') {
         setTimeout(() => handleIncomingLine('OK:SAVED'), 120);
       } else if (upper === 'DEFAULT') {
         state.sim.cfg = { ...DEFAULT_PARAMS };
+        state.sim.hallMap = [...DEFAULT_HALL_MAP];
+        state.sim.hallInvert = DEFAULT_HALL_INV;
         const pairs = PARAM_KEYS.map(k => `${k}=${state.sim.cfg[k]}`).join(' ');
+        const hallExtra = `HALLMAP=${state.sim.hallMap.join(',')} HALLINV=${state.sim.hallInvert}`;
         setTimeout(() => {
           handleIncomingLine('OK:DEFAULT');
-          handleIncomingLine(`CFG ${pairs}`);
+          handleIncomingLine(`CFG ${pairs} ${hallExtra}`);
         }, 80);
       } else if (upper.startsWith('CAL ')) {
         setTimeout(() => handleIncomingLine(`OK:${upper}_STARTED`), 40);
@@ -4160,7 +4569,22 @@
       for (const k of PARAM_KEYS) {
         await sendCommand(`SET ${k} ${cfg[k]}`);
       }
-      showToast(`Semua ${PARAM_KEYS.length} parameter telah dikirim ke RAM STM32.`, 'success');
+      await sendCommand(`SET HALLMAP ${state.hallMap.join(',')}`);
+      await sendCommand(`SET HALLINV ${state.hallInvert}`);
+      showToast(`Semua parameter (termasuk Pola Hall) telah dikirim ke RAM STM32.`, 'success');
+    }
+
+    function toggleHallInvert() {
+      if (state.calibrating) return;
+      state.hallInvert = state.hallInvert ? 0 : 1;
+      renderHallMapTable();
+      sendCommand(`SET HALLINV ${state.hallInvert}`);
+      showToast(
+        state.hallInvert
+          ? 'Arah motor dibalik (HALLINV=1). Forward ↔ Reverse tertukar!'
+          : 'Arah motor dikembalikan ke Normal (HALLINV=0).',
+        'info'
+      );
     }
 
     async function saveToFlash() {
@@ -4188,12 +4612,15 @@
     async function resetDefaultParams() {
       const ok = await showModal(
         'Reset Parameter Default',
-        'Kembalikan semua parameter PID, Throttle, dan Motor ke nilai bawaan pabrik?',
+        'Kembalikan semua parameter PID, Throttle, Motor, dan Pola Hall ke nilai bawaan pabrik?',
         'Reset Default',
         'btn-rose'
       );
       if (!ok) return;
       writeAllParamsToUI(DEFAULT_PARAMS);
+      state.hallMap = [...DEFAULT_HALL_MAP];
+      state.hallInvert = DEFAULT_HALL_INV;
+      renderHallMapTable();
       await sendCommand('DEFAULT');
     }
 
@@ -4201,7 +4628,9 @@
       const payload = {
         app: 'GASVOL Configurator',
         exportedAt: new Date().toISOString(),
-        params: readAllParamsFromUI()
+        params: readAllParamsFromUI(),
+        hallMap: [...state.hallMap],
+        hallInvert: state.hallInvert
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const fname = `GASVOL_Configurator_Preset_${makeTimestampTag()}.json`;
@@ -4217,7 +4646,15 @@
           const parsed = JSON.parse(reader.result);
           const params = parsed.params || parsed;
           writeAllParamsToUI(params);
-          showToast('Preset berhasil dimuat ke form. Klik "Kirim Semua ke RAM (SET)" untuk menerapkan.', 'success');
+          if (Array.isArray(parsed.hallMap)) {
+            const valid = parseHallMapString(parsed.hallMap.join(','));
+            if (valid) state.hallMap = valid;
+          }
+          if (parsed.hallInvert !== undefined) {
+            state.hallInvert = parsed.hallInvert ? 1 : 0;
+          }
+          renderHallMapTable();
+          showToast('Preset (termasuk pola Hall) berhasil dimuat ke form. Klik "Kirim Semua ke RAM (SET)" untuk menerapkan.', 'success');
         } catch (err) {
           showToast(`File preset JSON tidak valid: ${err.message}`, 'error');
         }
@@ -4339,15 +4776,15 @@
       el.btnStepKiPlus.addEventListener('click', () => stepPidParam('KI', 0.010, 3));
       el.btnSetKi.addEventListener('click', () => sendSingleParam('KI'));
 
-      el.btnStepKdMinus.addEventListener('click', () => stepPidParam('KD', -0.0002, 4));
-      el.btnStepKdPlus.addEventListener('click', () => stepPidParam('KD', 0.0002, 4));
-      el.btnSetKd.addEventListener('click', () => sendSingleParam('KD'));
-
-      // 4 Tombol Kalibrasi Otomatis
+      // 5 Tombol Kalibrasi Otomatis
       el.btnCalVmin.addEventListener('click', () => startCalibration('VMIN'));
       el.btnCalVmax.addEventListener('click', () => startCalibration('VMAX'));
       el.btnCalRpmMax.addEventListener('click', () => startCalibration('RPMMAX'));
       el.btnCalPolePairs.addEventListener('click', () => startCalibration('POLEPAIRS'));
+      el.btnCalHall.addEventListener('click', () => startCalibration('HALL'));
+
+      // Tombol Balik Arah Motor (Forward <-> Reverse)
+      el.btnToggleHallInv.addEventListener('click', toggleHallInvert);
 
       // Kontrol Cepat Setting Pair Poles
       el.btnStepPoleMinus.addEventListener('click', () => stepPidParam('POLEPAIRS', -1, 0));
@@ -4398,6 +4835,7 @@
       }
       bindEvents();
       updatePoleTransHint();
+      renderHallMapTable();
       updateLockoutAndConnectionUI();
       updateLiveDisplays();
       updateSampleBadge();
