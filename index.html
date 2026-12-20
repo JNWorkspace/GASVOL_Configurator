@@ -674,7 +674,7 @@
             <div class="rounded-lg bg-slate-950 border border-slate-700 p-3 space-y-2">
               <div class="text-xs font-bold text-white">Isi Manual</div>
               <input id="wizPoleManual" type="number" min="1" max="64" value="4" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-1.5 mono text-sm text-white"/>
-              <button id="btnWizPoleManualOk" class="w-full py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">Simpan & Lanjut ke Hall</button>
+              <button id="btnWizPoleManualOk" class="w-full py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">Simpan &amp; Lanjut ke Hall</button>
             </div>
             <div class="rounded-lg bg-slate-950 border border-slate-700 p-3 space-y-2">
               <div class="text-xs font-bold text-white">Otomatis (10 Detik)</div>
@@ -687,12 +687,27 @@
 
         <!-- Stage 2 Panel: Hall Sensors HA/HB/HC -->
         <div id="wizStep2" class="hidden rounded-xl bg-slate-900/90 border border-emerald-500/40 p-3 space-y-2">
-          <div class="text-xs font-bold text-emerald-300">Tahap 2 — Kalibrasi Sensor Hall (HA&middot;HB&middot;HC)</div>
-          <p id="wizHallMsg" class="text-xs text-slate-300">Menjalankan pemindaian pola Hall...</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-emerald-300">Tahap 2 — Kalibrasi Sensor Hall (HA&middot;HB&middot;HC)</div>
+            <span id="wizHallSubBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-sky-500/20 text-sky-300 border border-sky-500/40">Fase 2A: Cek Pola Saat Ini</span>
+          </div>
+          <p id="wizHallMsg" class="text-xs text-slate-300">Menguji pola Hall aktif saat ini sebelum menentukan pola baru...</p>
+          <div class="h-2 w-full rounded-full bg-slate-950 overflow-hidden border border-slate-700">
+            <div id="wizHallBar" class="h-full bg-sky-400 transition-all duration-150" style="width: 0%;"></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <div id="wizHallSimOpt" class="hidden flex items-center gap-2 text-[11px] text-slate-400">
+              <input id="chkSimHallMismatch" type="checkbox" class="accent-amber-500 rounded cursor-pointer"/>
+              <label for="chkSimHallMismatch" class="cursor-pointer">Simulasikan pola awal tidak sesuai (uji alih otomatis ke Fase 2B)</label>
+            </div>
+            <button id="btnWizHallForceScan" class="hidden px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300 text-[11px] font-bold">
+              Lewati Cek &rarr; Scan Pola Baru
+            </button>
+          </div>
           <div id="wizHallRetryBox" class="hidden flex flex-wrap items-center gap-2 pt-1">
             <span class="text-xs text-slate-300">Ubah Duty Uji (5–30%):</span>
             <input id="wizHallDuty" type="number" min="5" max="30" value="18" class="w-16 rounded-lg bg-slate-950 border border-slate-600 px-2 py-1 mono text-xs text-white"/>
-            <button id="btnWizHallRetry" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Coba Ulang Tahap Hall</button>
+            <button id="btnWizHallRetry" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Coba Ulang Scan Hall</button>
           </div>
         </div>
 
@@ -1097,6 +1112,12 @@
       wizActive: false,
       wizStep: 0,
       wizTimer: null,
+      wizSubTimer: null,
+      hallSubPhase: 'IDLE', // IDLE | CHECK | STOPPING | SCAN
+      hallProbeAborting: false,
+      hallProbePeakRpm: 0,
+      hallProbeValidSamples: 0,
+      hallProbeFault: false,
       phaseIdx: 0,
       tb: {
         hall: 5,           // 3-bit 0b(HA)(HB)(HC)
@@ -1154,7 +1175,10 @@
       coilU1: $('coilU1'), coilU2: $('coilU2'), coilV1: $('coilV1'), coilV2: $('coilV2'), coilW1: $('coilW1'), coilW2: $('coilW2'),
       wizStep1: $('wizStep1'), wizPoleManual: $('wizPoleManual'), btnWizPoleManualOk: $('btnWizPoleManualOk'),
       btnWizPoleAuto: $('btnWizPoleAuto'), wizPoleErr: $('wizPoleErr'),
-      wizStep2: $('wizStep2'), wizHallMsg: $('wizHallMsg'), wizHallRetryBox: $('wizHallRetryBox'),
+      wizStep2: $('wizStep2'), wizHallSubBadge: $('wizHallSubBadge'), wizHallMsg: $('wizHallMsg'),
+      wizHallBar: $('wizHallBar'), btnWizHallForceScan: $('btnWizHallForceScan'),
+      wizHallSimOpt: $('wizHallSimOpt'), chkSimHallMismatch: $('chkSimHallMismatch'),
+      wizHallRetryBox: $('wizHallRetryBox'),
       wizHallDuty: $('wizHallDuty'), btnWizHallRetry: $('btnWizHallRetry'),
       wizStep3: $('wizStep3'), wizRpmMsg: $('wizRpmMsg'), wizRpmBar: $('wizRpmBar'),
       wizStep4: $('wizStep4'), wizRevMsg: $('wizRevMsg'), wizRevBar: $('wizRevBar'),
@@ -1748,10 +1772,13 @@
         sendSerial('ABORT');
       }
       clearInterval(state.wizTimer);
+      clearTimeout(state.wizSubTimer);
       state.calActive = false;
       state.calType = null;
       state.wizActive = false;
       state.wizStep = 0;
+      state.hallSubPhase = 'IDLE';
+      state.hallProbeAborting = false;
       el.btnAbort.classList.add('hidden');
       resetThrottleAnim();
       el.btnWizPoleAuto.disabled = false;
@@ -1768,48 +1795,231 @@
 
     function goStage2Hall() {
       state.wizStep = 2;
+      state.hallSubPhase = 'CHECK';
+      state.hallProbeAborting = false;
+      state.hallProbePeakRpm = 0;
+      state.hallProbeValidSamples = 0;
+      state.hallProbeFault = false;
+
+      clearInterval(state.wizTimer);
+      clearTimeout(state.wizSubTimer);
       hideAllWizPanels();
       el.wizStep2.classList.remove('hidden');
       el.wizHallRetryBox.classList.add('hidden');
-      el.wizStageLabel.textContent = 'Tahap 2/4: Kalibrasi Sensor Hall (HA·HB·HC) — 1 dtk/sinyal';
+      if (el.btnWizHallForceScan) el.btnWizHallForceScan.classList.remove('hidden');
+      if (el.wizHallBar) {
+        el.wizHallBar.style.width = '0%';
+        el.wizHallBar.className = 'h-full bg-sky-400 transition-all duration-150';
+      }
+      if (el.wizHallSimOpt) {
+        if (state.simMode && !state.connected) el.wizHallSimOpt.classList.remove('hidden');
+        else el.wizHallSimOpt.classList.add('hidden');
+      }
+      if (el.wizHallSubBadge) {
+        el.wizHallSubBadge.textContent = 'Fase 2A: Cek Pola Saat Ini';
+        el.wizHallSubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-sky-500/20 text-sky-300 border border-sky-500/40';
+      }
+      el.wizStageLabel.textContent = 'Tahap 2/4: Fase 2A — Cek Pola Hall Saat Ini';
       setMotorVisualMode(2);
-      sendSerial('CAL HALL');
 
-      const stepNames = ['HU+LV', 'HU+LW', 'HV+LW', 'HV+LU', 'HW+LU', 'HW+LV'];
-      let sigIdx = 0;
-      el.wizHallMsg.textContent = state.connected
-        ? 'Mengirim perintah CAL HALL ke STM32 (6 sinyal × 1 detik)...'
-        : `Memberi sinyal 1/6 (${stepNames[0]}) — durasi 1 detik...`;
-
-      clearInterval(state.wizTimer);
+      // Mode USB-TTL: Uji pola Hall aktif langsung memakai perintah CAL REVTEST (fase Normal 30% awal)
+      // lalu hentikan dengan ABORT sebelum masuk detik ke-5 — tanpa perlu mengubah main.c!
       if (state.connected) {
-        const t0 = Date.now();
+        const probeMaxMs = 2800; // Di bawah 5000 ms agar tidak pernah masuk fase Reverse
+        const probeFastPassMs = 1200;
+        const startMs = Date.now();
+        el.wizHallMsg.textContent = 'Fase 2A: Menguji pola Hall aktif saat ini (uji putar lembut 30%)...';
+        logConsole('INFO', 'Fase 2A: Uji pola Hall saat ini menggunakan perintah bawaan STM32 (tanpa ubah main.c)');
+        sendSerial('CAL REVTEST');
+
         state.wizTimer = setInterval(() => {
-          if (!state.wizActive || state.wizStep !== 2) return clearInterval(state.wizTimer);
-          if ((Date.now() - t0) > 12000) {
+          if (!state.wizActive || state.wizStep !== 2 || state.hallSubPhase !== 'CHECK') {
             clearInterval(state.wizTimer);
-            handleCalFail('HALL', 'Timeout: STM32 tidak merespons CAL HALL (cek kabel PA2/PA3 & power).');
+            return;
           }
-        }, 250);
+
+          const elapsed = Date.now() - startMs;
+          const pct = Math.min(100, (elapsed / probeMaxMs) * 100);
+          if (el.wizHallBar) el.wizHallBar.style.width = `${pct.toFixed(0)}%`;
+
+          // Evaluasi telemetri 10 Hz dari direct_tb()
+          const curRpm = state.live.act || 0;
+          if (curRpm > state.hallProbePeakRpm) state.hallProbePeakRpm = curRpm;
+          if (curRpm >= 35 && state.live.dir === 'FORWARD') {
+            state.hallProbeValidSamples++;
+          }
+          if (state.tb.hall === 0 || state.tb.hall === 7) {
+            state.hallProbeFault = true;
+          }
+
+          const remSec = Math.max(0, (probeMaxMs - elapsed) / 1000).toFixed(1);
+          el.wizHallMsg.textContent = `Fase 2A: Memeriksa putaran pola Hall saat ini... (${remSec} dtk | RPM: ${Math.round(curRpm)} | Puncak: ${Math.round(state.hallProbePeakRpm)})`;
+
+          // Fast-pass jika motor langsung berputar mulus dan stabil
+          if (elapsed >= probeFastPassMs &&
+              state.hallProbePeakRpm >= 60 &&
+              state.hallProbeValidSamples >= 4 &&
+              !state.hallProbeFault) {
+            concludeStage2HallCheck(true);
+            return;
+          }
+
+          // Evaluasi akhir jendela uji 2.8 detik
+          if (elapsed >= probeMaxMs) {
+            const passed = (state.hallProbePeakRpm >= 30 &&
+                            state.hallProbeValidSamples >= 2 &&
+                            !state.hallProbeFault);
+            concludeStage2HallCheck(passed);
+          }
+        }, 100);
         return;
       }
 
-      logConsole('INFO', `HALL Step 1/6 (${stepNames[0]}) 1 dtk`);
+      // Mode Simulasi: Fase 2A (Cek Pola Saat Ini 2 dtk) -> jika cocok langsung lulus, jika tidak lanjut Fase 2B
+      logConsole('INFO', 'HALL_CHECK:TESTING (Fase 2A: Uji pola Hall aktif 2 detik)');
+      let checkTicks = 0;
+
       state.wizTimer = setInterval(() => {
-        if (!state.wizActive || state.wizStep !== 2) {
+        if (!state.wizActive || state.wizStep !== 2 || state.hallSubPhase !== 'CHECK') {
+          clearInterval(state.wizTimer);
+          return;
+        }
+        checkTicks++;
+        const mismatch = Boolean(el.chkSimHallMismatch && el.chkSimHallMismatch.checked);
+        if (el.wizHallBar) el.wizHallBar.style.width = `${Math.min(100, checkTicks * 10)}%`;
+
+        if (!mismatch) {
+          state.hallProbePeakRpm = Math.max(state.hallProbePeakRpm, 450);
+          state.motorAngle = (state.motorAngle + 24) % 360;
+          el.motorRotor.style.transform = `rotate(${state.motorAngle}deg)`;
+        }
+        const remSec = Math.max(1, Math.ceil((2000 - checkTicks * 200) / 1000));
+        el.wizHallMsg.textContent = `Fase 2A: Menguji pola Hall aktif saat ini... (${remSec} dtk | RPM: ${mismatch ? 0 : 450})`;
+
+        if (checkTicks >= 10) {
+          concludeStage2HallCheck(!mismatch);
+        }
+      }, 200);
+    }
+
+    function concludeStage2HallCheck(passed) {
+      clearInterval(state.wizTimer);
+      clearTimeout(state.wizSubTimer);
+      state.hallSubPhase = 'STOPPING';
+      if (el.btnWizHallForceScan) el.btnWizHallForceScan.classList.add('hidden');
+
+      const proceedAfterStop = () => {
+        state.hallProbeAborting = false;
+        if (!state.wizActive || state.wizStep !== 2) return;
+
+        if (passed) {
+          state.hallSubPhase = 'IDLE';
+          if (el.wizHallBar) {
+            el.wizHallBar.style.width = '100%';
+            el.wizHallBar.className = 'h-full bg-emerald-400 transition-all duration-150';
+          }
+          if (el.wizHallSubBadge) {
+            el.wizHallSubBadge.textContent = 'Fase 2A: Pola Awal Sesuai';
+            el.wizHallSubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          }
+          const peakTxt = Math.round(state.hallProbePeakRpm);
+          el.wizHallMsg.textContent = `Pola Hall saat ini sudah sesuai (puncak ${peakTxt} RPM) — melewati pemindaian ulang, lanjut ke Tahap 3.`;
+          el.lblHall.textContent = 'OK (Pola Awal)';
+          logConsole('OK', `HALL_CHECK:PASS_CURRENT_OK (Peak ${peakTxt} RPM — CAL HALL dilewati)`);
+          showToast('Pola Hall saat ini sudah sesuai! Lanjut ke Tahap 3.', 'ok');
+
+          state.wizSubTimer = setTimeout(() => {
+            if (state.wizActive && state.wizStep === 2) goStage3Rpm();
+          }, 700);
+        } else {
+          const reasonTxt = state.hallProbeFault
+            ? 'terdeteksi Hall fault (000/111)'
+            : `motor belum berputar optimal (puncak ${Math.round(state.hallProbePeakRpm)} RPM)`;
+          logConsole('INFO', `HALL_CHECK:MISMATCH (${reasonTxt}) -> Lanjut Fase 2B (CAL HALL)`);
+          showToast('Pola awal belum sesuai, memindai pola Hall baru...', 'warn');
+          runStage2HallScan();
+        }
+      };
+
+      if (state.connected) {
+        // Hentikan CAL REVTEST dengan ABORT internal tanpa membatalkan wizard
+        state.hallProbeAborting = true;
+        el.wizHallMsg.textContent = passed
+          ? 'Pola saat ini sesuai — menghentikan uji putar sebelum lanjut ke Tahap 3...'
+          : 'Pola saat ini belum sesuai — menghentikan uji putar lalu mulai scan pola baru...';
+        sendSerial('ABORT');
+        // Tunggu STM32 memproses ABORT & rotor mereda sesaat
+        state.wizSubTimer = setTimeout(proceedAfterStop, 750);
+      } else {
+        proceedAfterStop();
+      }
+    }
+
+    function runStage2HallScan() {
+      clearInterval(state.wizTimer);
+      clearTimeout(state.wizSubTimer);
+      state.wizStep = 2;
+      state.hallSubPhase = 'SCAN';
+      state.hallProbeAborting = false;
+      el.wizHallRetryBox.classList.add('hidden');
+      if (el.btnWizHallForceScan) el.btnWizHallForceScan.classList.add('hidden');
+      if (el.wizHallBar) {
+        el.wizHallBar.style.width = '0%';
+        el.wizHallBar.className = 'h-full bg-amber-400 transition-all duration-150';
+      }
+      if (el.wizHallSubBadge) {
+        el.wizHallSubBadge.textContent = 'Fase 2B: Scan Pola Baru (6×1 dtk)';
+        el.wizHallSubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      }
+      el.wizStageLabel.textContent = 'Tahap 2/4: Fase 2B — Pemindaian Pola Hall Baru';
+      setMotorVisualMode(2);
+      sendSerial('CAL HALL');
+
+      const stepNames = ['HW+LV', 'HW+LU', 'HV+LU', 'HV+LW', 'HU+LW', 'HU+LV'];
+      el.wizHallMsg.textContent = state.connected
+        ? 'Fase 2B: Memberi 6 sinyal eksitasi (1 detik/sinyal) untuk memetakan pola Hall baru...'
+        : `Fase 2B: Memberi sinyal 1/6 (${stepNames[0]}) — durasi 1 detik...`;
+
+      if (state.connected) {
+        const t0 = Date.now();
+        state.wizTimer = setInterval(() => {
+          if (!state.wizActive || state.wizStep !== 2 || state.hallSubPhase !== 'SCAN') {
+            clearInterval(state.wizTimer);
+            return;
+          }
+          const elMs = Date.now() - t0;
+          if (el.wizHallBar) el.wizHallBar.style.width = `${Math.min(95, (elMs / 6500) * 100).toFixed(0)}%`;
+          if (elMs > 16000) {
+            clearInterval(state.wizTimer);
+            handleCalFail('HALL', 'Timeout: STM32 tidak merespons CAL HALL (cek kabel PA2/PA3 & power).');
+          }
+        }, 200);
+        return;
+      }
+
+      // Mode Simulasi Fase 2B: 6 sinyal x 1 detik
+      let sigIdx = 0;
+      if (el.wizHallBar) el.wizHallBar.style.width = '16%';
+      logConsole('INFO', `HALL Step 1/6 (${stepNames[0]}) 1 dtk`);
+
+      state.wizTimer = setInterval(() => {
+        if (!state.wizActive || state.wizStep !== 2 || state.hallSubPhase !== 'SCAN') {
           clearInterval(state.wizTimer);
           return;
         }
         sigIdx++;
         if (sigIdx < stepNames.length) {
-          el.wizHallMsg.textContent = `Memberi sinyal ${sigIdx + 1}/6 (${stepNames[sigIdx]}) — durasi 1 detik...`;
+          if (el.wizHallBar) el.wizHallBar.style.width = `${Math.round(((sigIdx + 1) / stepNames.length) * 100)}%`;
+          el.wizHallMsg.textContent = `Fase 2B: Memberi sinyal ${sigIdx + 1}/6 (${stepNames[sigIdx]}) — durasi 1 detik...`;
           logConsole('INFO', `HALL Step ${sigIdx + 1}/6 (${stepNames[sigIdx]}) 1 dtk`);
           state.motorAngle = (state.motorAngle + 60) % 360;
           el.motorRotor.style.transform = `rotate(${state.motorAngle}deg)`;
         } else {
           clearInterval(state.wizTimer);
-          el.lblHall.textContent = 'OK (6-Step)';
-          logConsole('OK', 'CAL_DONE:HALL');
+          state.hallSubPhase = 'IDLE';
+          el.lblHall.textContent = 'OK (Pola Baru)';
+          logConsole('OK', 'CAL_DONE:HALL=NEW_MAPPED');
+          showToast('Pola Hall baru berhasil dipetakan!', 'ok');
           goStage3Rpm();
         }
       }, 1000);
@@ -1993,8 +2203,24 @@
 
       if (key === 'HALL' && state.wizActive && state.wizStep === 2) {
         clearInterval(state.wizTimer);
-        el.lblHall.textContent = 'OK (6-Step)';
-        showToast('Kalibrasi Sensor Hall HA·HB·HC berhasil!', 'ok');
+        clearTimeout(state.wizSubTimer);
+        state.hallSubPhase = 'IDLE';
+        if (el.wizHallBar) {
+          el.wizHallBar.style.width = '100%';
+          el.wizHallBar.className = 'h-full bg-emerald-400 transition-all duration-150';
+        }
+        const isCurrent = (valStr === 'CURRENT_OK');
+        el.lblHall.textContent = isCurrent ? 'OK (Pola Awal)' : 'OK (Pola Baru)';
+        if (el.wizHallSubBadge) {
+          el.wizHallSubBadge.textContent = isCurrent ? 'Fase 2A: Pola Awal Sesuai' : 'Fase 2B: Pola Baru Dipetakan';
+          el.wizHallSubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        }
+        showToast(
+          isCurrent
+            ? 'Pola Hall saat ini sudah sesuai! Lanjut ke Tahap 3.'
+            : 'Kalibrasi Sensor Hall HA·HB·HC (pola baru) berhasil!',
+          'ok'
+        );
         goStage3Rpm();
         return;
       }
@@ -2043,6 +2269,8 @@
 
       if (key === 'HALL' && state.wizActive && state.wizStep === 2) {
         clearInterval(state.wizTimer);
+        clearTimeout(state.wizSubTimer);
+        state.hallSubPhase = 'IDLE';
         el.lblHall.textContent = 'FAIL';
         el.wizHallMsg.textContent = `Kalibrasi Hall (HA·HB·HC) gagal (${msg}). Konfigurasi dihentikan di tahap ini dan tidak dapat lanjut ke Tahap 3 (RPM Max) sebelum berhasil.`;
         el.wizHallRetryBox.classList.remove('hidden');
@@ -2106,74 +2334,56 @@
         return;
       }
 
-      // 1b. Dukungan output hall_read_tb() ("Hall: 101 (5) | HA:1 HB:0 HC:1")
-      if (line.startsWith('Hall:')) {
-        const mH = line.match(/Hall:\s*([01]{3})/);
-        if (mH) {
-          state.tb.hall = parseInt(mH[1], 2);
-          state.tb.hasExplicitHall = false;
-          updateTestbenchDisplays();
-        }
-        return;
-      }
-
-      // 1c. Dukungan output khusus TB ("TB HA=3.30 HB=0.00 HC=3.30 VPB0=1.650 CCR=1572 P=001010")
-      if (line.startsWith('TB ')) {
-        const mHA = line.match(/HA=([\d.]+)/);
-        const mHB = line.match(/HB=([\d.]+)/);
-        const mHC = line.match(/HC=([\d.]+)/);
-        const mV  = line.match(/VPB0=([\d.]+)/);
-        const mC  = line.match(/CCR=(\d+)/);
-        const mP  = line.match(/P=([01]{6})/);
-        if (mHA && mHB && mHC) {
-          state.tb.haV = parseFloat(mHA[1]) || 0;
-          state.tb.hbV = parseFloat(mHB[1]) || 0;
-          state.tb.hcV = parseFloat(mHC[1]) || 0;
-          state.tb.hall = ((state.tb.haV >= 1.65 ? 1 : 0) << 2) | ((state.tb.hbV >= 1.65 ? 1 : 0) << 1) | (state.tb.hcV >= 1.65 ? 1 : 0);
-          state.tb.hasExplicitHall = true;
-        }
-        if (mV) state.live.volt = parseFloat(mV[1]) || 0;
-        if (mC) {
-          state.tb.ccr = parseInt(mC[1], 10) || 0;
-          state.live.duty = (state.tb.ccr / 4095) * 100;
-        }
-        if (mP) {
-          state.tb.pwmBits = mP[1].split('').map((b) => (b === '1' ? 1 : 0));
-          state.tb.hasExplicitPwm = true;
-        }
-        updateLiveDisplays();
-        return;
-      }
-
-      // 2. Baris konfigurasi dari gasvol_send_cfg():
+      // 2. Sinkronisasi parameter CFG dari STM32 (balasan GET / DEFAULT)
       if (line.startsWith('CFG ')) {
         logConsole('OK', line);
-        const pairs = line.slice(4).split(/\s+/);
-        pairs.forEach((pair) => {
-          const [k, v] = pair.split('=');
-          if (!k || v === undefined) return;
-          const num = parseFloat(v);
-          if (isNaN(num)) return;
-          state.cfg[k] = num;
+        const pairs = line.slice(4).trim().split(/\s+/);
+        pairs.forEach((kv) => {
+          const [k, vStr] = kv.split('=');
+          const v = parseFloat(vStr);
+          if (!k || isNaN(v)) return;
+          if (k === 'KP') { state.cfg.KP = v; el.inKP.value = v.toFixed(3); }
+          else if (k === 'KI') { state.cfg.KI = v; el.inKI.value = v.toFixed(3); }
+          else if (k === 'KD') { state.cfg.KD = v; el.inKD.value = v.toFixed(4); }
+          else if (k === 'VMIN') { state.cfg.VMIN = v; el.lblVmin.textContent = `${v.toFixed(3)} V`; }
+          else if (k === 'VMAX') { state.cfg.VMAX = v; el.lblVmax.textContent = `${v.toFixed(3)} V`; }
+          else if (k === 'MAXRPM') { state.cfg.MAXRPM = v; el.lblMaxRpm.textContent = `${Math.round(v)}`; }
+          else if (k === 'POLEPAIRS') { state.cfg.POLEPAIRS = Math.round(v); el.lblPoles.textContent = String(Math.round(v)); el.wizPoleManual.value = String(Math.round(v)); }
+          else if (k === 'HALLDUTY') { state.cfg.HALLDUTY = v; el.wizHallDuty.value = String(Math.round(v)); }
         });
-        if (el.inKP) el.inKP.value = Number(state.cfg.KP).toFixed(3);
-        if (el.inKI) el.inKI.value = Number(state.cfg.KI).toFixed(3);
-        if (el.inKD) el.inKD.value = Number(state.cfg.KD).toFixed(4);
-        if (el.lblVmin) el.lblVmin.textContent = `${Number(state.cfg.VMIN).toFixed(3)} V`;
-        if (el.lblVmax) el.lblVmax.textContent = `${Number(state.cfg.VMAX).toFixed(3)} V`;
-        if (el.lblPoles) el.lblPoles.textContent = String(Math.round(state.cfg.POLEPAIRS || 4));
-        if (el.wizPoleManual) el.wizPoleManual.value = String(Math.round(state.cfg.POLEPAIRS || 4));
-        if (el.lblMaxRpm) el.lblMaxRpm.textContent = String(Math.round(state.cfg.MAXRPM || 3000));
-        if (el.wizHallDuty && state.cfg.HALLDUTY) el.wizHallDuty.value = String(Math.round(state.cfg.HALLDUTY));
         el.cfgStatus.textContent = 'Tersinkron dengan STM32';
-        showToast('Parameter STM32 berhasil dimuat', 'ok');
         return;
       }
 
-      // 3. Progres sinyal Hall (HALL_STEP:1/6 -> HA:1 HB:0 HC:1 (5))
+      // 3. Status Cek Pola Awal (Fase 2A) & Progres Sinyal Hall (Fase 2B)
+      if (line.startsWith('HALL_CHECK:')) {
+        logConsole('RX', line);
+        const sub = line.slice(11);
+        if (sub === 'TESTING') {
+          if (el.wizHallSubBadge) {
+            el.wizHallSubBadge.textContent = 'Fase 2A: Cek Pola Saat Ini';
+            el.wizHallSubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-sky-500/20 text-sky-300 border border-sky-500/40';
+          }
+          el.wizHallMsg.textContent = 'Fase 2A: Menguji pola Hall aktif saat ini (2 detik)...';
+        } else if (sub === 'PASS_CURRENT_OK') {
+          if (el.wizHallSubBadge) {
+            el.wizHallSubBadge.textContent = 'Fase 2A: Pola Awal Sesuai';
+            el.wizHallSubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          }
+          el.wizHallMsg.textContent = 'Pola Hall saat ini sudah sesuai — melewati pemindaian ulang.';
+        } else if (sub === 'MISMATCH_SCANNING') {
+          if (el.wizHallSubBadge) {
+            el.wizHallSubBadge.textContent = 'Fase 2B: Scan Pola Baru (6×1 dtk)';
+            el.wizHallSubBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold mono bg-amber-500/20 text-amber-300 border border-amber-500/40';
+          }
+          el.wizHallMsg.textContent = 'Pola awal belum sesuai — beralih ke Fase 2B: pemindaian 6 vektor (1 dtk/sinyal)...';
+        }
+        return;
+      }
+
       if (line.startsWith('HALL_STEP:')) {
         logConsole('RX', line);
-        el.wizHallMsg.textContent = line;
+        el.wizHallMsg.textContent = `Fase 2B — ${line}`;
         state.motorAngle = (state.motorAngle + 60) % 360;
         el.motorRotor.style.transform = `rotate(${state.motorAngle}deg)`;
         return;
@@ -2196,6 +2406,10 @@
       }
 
       if (line === 'CAL_ABORTED') {
+        if (state.hallProbeAborting) {
+          logConsole('INFO', 'RX: CAL_ABORTED (Uji Fase 2A dihentikan dengan aman)');
+          return;
+        }
         logConsole('ERR', line);
         if (state.calActive || state.wizActive) abortAll(true);
         return;
@@ -2500,7 +2714,7 @@
     el.btnSimToggle.addEventListener('click', toggleSimulator);
     el.btnRecToggle.addEventListener('click', toggleRecording);
     el.btnAbort.addEventListener('click', () => abortAll(false));
-    el.btnClearLog.addEventListener('click', () => el.consoleLog.innerHTML = '');
+    el.btnClearLog.addEventListener('click', () => { el.consoleLog.innerHTML = ''; });
 
     // Tombol Kunci Pola P1..P6 di Testbench (untuk inspeksi 6 pola di Mode Simulasi)
     document.querySelectorAll('.tb-lock-btn').forEach((btn) => {
@@ -2649,8 +2863,16 @@
       if (!isCtrlReady('mengulang kalibrasi Hall')) return;
       const duty = Math.min(30, Math.max(5, parseInt(el.wizHallDuty.value, 10) || 18));
       sendSerial(`SET HALLDUTY ${duty}`);
-      setTimeout(() => goStage2Hall(), 150);
+      setTimeout(() => runStage2HallScan(), 150);
     });
+
+    if (el.btnWizHallForceScan) {
+      el.btnWizHallForceScan.addEventListener('click', () => {
+        if (!state.wizActive || state.wizStep !== 2) return;
+        logConsole('INFO', 'Pengguna melewati Fase 2A -> langsung ke Fase 2B (Scan Pola Hall Baru)');
+        concludeStage2HallCheck(false);
+      });
+    }
 
     el.btnConnect.addEventListener('click', async () => {
       if (state.connected) {
