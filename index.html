@@ -222,6 +222,9 @@
           <button id="btnModeSettings" class="tab-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-700 text-slate-300 hover:text-white">
             Settings
           </button>
+          <button id="btnModeTestbench" class="tab-btn px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-slate-700 text-slate-300 hover:text-white">
+            Testbench
+          </button>
         </div>
 
         <button id="btnAbort" class="hidden px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/35 border border-rose-400 animate-pulse">
@@ -607,7 +610,7 @@
         <div class="grid grid-cols-3 gap-2 mono text-xs">
           <div class="rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-center">
             <div class="text-[10px] text-slate-400">POLEPAIRS</div>
-            <strong id="lblPoles" class="text-sky-300 text-sm">7</strong>
+            <strong id="lblPoles" class="text-sky-300 text-sm">4</strong>
           </div>
           <div class="rounded-xl bg-slate-900 border border-slate-800 px-3 py-2 text-center">
             <div class="text-[10px] text-slate-400">HALL HA&middot;HB&middot;HC</div>
@@ -670,7 +673,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="rounded-lg bg-slate-950 border border-slate-700 p-3 space-y-2">
               <div class="text-xs font-bold text-white">Isi Manual</div>
-              <input id="wizPoleManual" type="number" min="1" max="64" value="7" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-1.5 mono text-sm text-white"/>
+              <input id="wizPoleManual" type="number" min="1" max="64" value="4" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-1.5 mono text-sm text-white"/>
               <button id="btnWizPoleManualOk" class="w-full py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white">Simpan & Lanjut ke Hall</button>
             </div>
             <div class="rounded-lg bg-slate-950 border border-slate-700 p-3 space-y-2">
@@ -721,12 +724,357 @@
         <div id="consoleLog" class="h-36 overflow-y-auto rounded-xl bg-slate-950 border border-slate-800 p-2.5 mono text-[11px] space-y-0.5 text-slate-300"></div>
       </section>
     </main>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: TESTBENCH (Hall A/B/C, Throttle PB0, PWM 6-Pola & Pulse)    -->
+    <!-- =================================================================== -->
+    <main id="viewTestbench" class="hidden space-y-4">
+
+      <!-- Testbench Top Status & Manual Pattern Lock (for Sim inspection) -->
+      <section class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+          <span>Mode Testbench Sinyal &bull; <strong id="tbSourceLabel" class="text-sky-300">Standby</strong></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 mr-1">Uji Pola (Sim):</span>
+          <button data-tb-lock="0" class="tb-lock-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white">Auto</button>
+          <button data-tb-lock="1" class="tb-lock-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700">P1</button>
+          <button data-tb-lock="2" class="tb-lock-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700">P2</button>
+          <button data-tb-lock="3" class="tb-lock-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700">P3</button>
+          <button data-tb-lock="4" class="tb-lock-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700">P4</button>
+          <button data-tb-lock="5" class="tb-lock-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700">P5</button>
+          <button data-tb-lock="6" class="tb-lock-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700">P6</button>
+        </div>
+      </section>
+
+      <!-- 1. HALL SENSORS (Hall A, Hall B, Hall C Voltage & Logic) -->
+      <section class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">1. Hall Sensors (Hall A, Hall B, Hall C)</h2>
+            <p class="text-[11px] text-slate-400">Pembacaan tegangan logika sensor Hall pada <span class="mono text-sky-300">PA7 (HA)</span>, <span class="mono text-emerald-300">PA6 (HB)</span>, dan <span class="mono text-amber-300">PA5 (HC)</span></p>
+          </div>
+          <div class="flex items-center gap-2 mono text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700">
+              Pola: <strong id="tbHallCode" class="text-sky-300">101 (5)</strong>
+            </span>
+            <span id="tbHallHealth" class="px-2.5 py-1 rounded-lg font-bold bg-emerald-950/80 border border-emerald-500/50 text-emerald-300">
+              VALID
+            </span>
+          </div>
+        </div>
+
+        <!-- 3 Hall Voltage Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Hall A -->
+          <div id="tbCardHA" class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-2 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sky-300">Hall A <span class="text-slate-500 mono font-normal">(PA7)</span></span>
+              <span id="tbHallABadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">HIGH (1)</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <strong id="tbHallAVolt" class="text-2xl font-extrabold mono text-white">3.30 V</strong>
+              <span class="text-[10px] text-slate-400 mono">Bit-2 (MSB)</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+              <div id="tbHallABar" class="h-full bg-sky-400 transition-all duration-100" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Hall B -->
+          <div id="tbCardHB" class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-2 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-300">Hall B <span class="text-slate-500 mono font-normal">(PA6)</span></span>
+              <span id="tbHallBBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold mono bg-slate-800 text-slate-400 border border-slate-700">LOW (0)</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <strong id="tbHallBVolt" class="text-2xl font-extrabold mono text-slate-400">0.00 V</strong>
+              <span class="text-[10px] text-slate-400 mono">Bit-1</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+              <div id="tbHallBBar" class="h-full bg-emerald-400 transition-all duration-100" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Hall C -->
+          <div id="tbCardHC" class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-2 transition">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-300">Hall C <span class="text-slate-500 mono font-normal">(PA5)</span></span>
+              <span id="tbHallCBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">HIGH (1)</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <strong id="tbHallCVolt" class="text-2xl font-extrabold mono text-white">3.30 V</strong>
+              <span class="text-[10px] text-slate-400 mono">Bit-0 (LSB)</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+              <div id="tbHallCBar" class="h-full bg-amber-400 transition-all duration-100" style="width: 100%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Hall Logic Timing Trace -->
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2.5">
+          <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1 px-1">
+            <span>Grafik Sinyal Hall Real-Time (0 V &ndash; 3.3 V)</span>
+            <span class="mono">HA &bull; HB &bull; HC</span>
+          </div>
+          <svg viewBox="0 0 600 96" class="w-full h-24">
+            <rect x="0" y="0" width="600" height="96" fill="#030712" rx="6"/>
+            <g stroke="#1e293b" stroke-width="1">
+              <line x1="36" y1="32" x2="594" y2="32"/>
+              <line x1="36" y1="64" x2="594" y2="64"/>
+            </g>
+            <text x="8" y="21" fill="#38bdf8" font-size="10" font-weight="700" font-family="JetBrains Mono">HA</text>
+            <text x="8" y="53" fill="#34d399" font-size="10" font-weight="700" font-family="JetBrains Mono">HB</text>
+            <text x="8" y="85" fill="#fbbf24" font-size="10" font-weight="700" font-family="JetBrains Mono">HC</text>
+            <polyline id="tbHallWaveA" fill="none" stroke="#38bdf8" stroke-width="2" points=""/>
+            <polyline id="tbHallWaveB" fill="none" stroke="#34d399" stroke-width="2" points=""/>
+            <polyline id="tbHallWaveC" fill="none" stroke="#fbbf24" stroke-width="2" points=""/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- 2. THROTTLE (Tegangan pada PB0) -->
+      <section class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">2. Throttle — Tegangan pada PB0</h2>
+            <p class="text-[11px] text-slate-400">Pembacaan analog 12-bit <span class="mono text-sky-300">ADC1_IN8 (PB0)</span> terkalibrasi <span class="mono text-slate-300">VREFINT</span></p>
+          </div>
+          <span id="tbPb0Zone" class="px-2.5 py-1 rounded-lg text-xs font-bold mono bg-slate-900 border border-slate-700 text-slate-300">DEADZONE (0%)</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <!-- Big Voltmeter Readout -->
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 flex flex-col justify-between space-y-2">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Tegangan PB0</span>
+              <span class="mono text-[10px]">0.000 &ndash; 3.300 V</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <strong id="tbPb0Volt" class="text-3xl font-extrabold mono text-emerald-300">0.800</strong>
+              <span class="text-sm font-bold text-slate-400 mono">V</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80 text-[11px] mono">
+              <div>
+                <span class="text-slate-500 block text-[10px]">ADC 12-bit</span>
+                <strong id="tbPb0Adc" class="text-sky-300">993 / 4095</strong>
+              </div>
+              <div>
+                <span class="text-slate-500 block text-[10px]">Bukaan Gas</span>
+                <strong id="tbPb0Pct" class="text-amber-300">0.0%</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Precision Scale Bar + Live Trace -->
+          <div class="md:col-span-2 rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-2.5">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10px] mono text-slate-400">
+                <span>0.00 V</span>
+                <span>VMIN: <strong id="tbVminLbl" class="text-emerald-300">0.800V</strong> &bull; VMAX: <strong id="tbVmaxLbl" class="text-rose-300">2.500V</strong></span>
+                <span>3.30 V</span>
+              </div>
+              <div class="relative h-4 w-full rounded-full bg-slate-900 border border-slate-700 overflow-hidden">
+                <div id="tbPb0Bar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-100" style="width: 24%;"></div>
+                <div id="tbMarkVmin" class="absolute top-0 bottom-0 w-0.5 bg-emerald-300" style="left: 24.2%;" title="VMIN"></div>
+                <div id="tbMarkVmax" class="absolute top-0 bottom-0 w-0.5 bg-rose-400" style="left: 75.8%;" title="VMAX"></div>
+              </div>
+            </div>
+
+            <svg viewBox="0 0 420 72" class="w-full h-20">
+              <rect x="0" y="0" width="420" height="72" fill="#030712" rx="6"/>
+              <g stroke="#1e293b" stroke-width="1" stroke-dasharray="3,3">
+                <line x1="0" y1="18" x2="420" y2="18"/>
+                <line x1="0" y1="36" x2="420" y2="36"/>
+                <line x1="0" y1="54" x2="420" y2="54"/>
+              </g>
+              <polyline id="tbPb0Wave" fill="none" stroke="#10b981" stroke-width="2" points=""/>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. PWM — 6 POLA OUTPUT & LEBAR PULSA -->
+      <section class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">3. PWM — Sinyal Output 6 Pola &amp; Lebar Pulsa</h2>
+            <p class="text-[11px] text-slate-400">Komutasi 6-Step H-PWM / L-ON &bull; Frekuensi <span class="mono text-sky-300">24.41 kHz</span> (Periode <span class="mono text-slate-200">40.96 &mu;s</span>, ARR 4095)</p>
+          </div>
+          <span id="tbActivePatternBadge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold mono bg-slate-900 border border-slate-700 text-amber-300">
+            ALL OFF (STOP)
+          </span>
+        </div>
+
+        <!-- Pulse Width Telemetry Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mono">
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2.5">
+            <div class="text-[10px] text-slate-400">Lebar Pulsa (t_ON)</div>
+            <strong id="tbPulseOn" class="text-lg text-sky-300">0.00 &mu;s</strong>
+          </div>
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2.5">
+            <div class="text-[10px] text-slate-400">Waktu OFF (t_OFF)</div>
+            <strong id="tbPulseOff" class="text-lg text-slate-300">40.96 &mu;s</strong>
+          </div>
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2.5">
+            <div class="text-[10px] text-slate-400">Duty Cycle Aktif</div>
+            <strong id="tbPwmDuty" class="text-lg text-emerald-300">0.0%</strong>
+          </div>
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-2.5">
+            <div class="text-[10px] text-slate-400">Register CCR</div>
+            <strong id="tbPwmCcr" class="text-lg text-purple-300">0 / 4095</strong>
+          </div>
+        </div>
+
+        <!-- 6-Channel PWM Output Oscilloscope -->
+        <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-2">
+          <div class="flex items-center justify-between text-[10px] text-slate-400">
+            <span>Osiloskop 6 Kanal Output MOSFET (2 Periode = 81.92 &mu;s)</span>
+            <span class="mono">H-Side: PWM 24.41 kHz &bull; L-Side: ON Solid</span>
+          </div>
+
+          <div class="space-y-1.5" id="tbPwmChannels">
+            <!-- HU / PA8 -->
+            <div class="grid grid-cols-12 items-center gap-2 rounded-lg bg-slate-900/70 border border-slate-800/80 px-2.5 py-1.5">
+              <div class="col-span-4 sm:col-span-3 text-[11px] mono">
+                <strong class="text-sky-300">HU</strong> <span class="text-slate-400">PA8</span>
+                <span id="tbChHUState" class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400">OFF</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7">
+                <svg viewBox="0 0 240 24" class="w-full h-6">
+                  <line x1="0" y1="20" x2="240" y2="20" stroke="#1e293b" stroke-width="1"/>
+                  <path id="tbWaveHU" d="M 0 20 L 240 20" fill="none" stroke="#38bdf8" stroke-width="2"/>
+                </svg>
+              </div>
+              <div id="tbChHUPw" class="col-span-3 sm:col-span-2 text-right mono text-[11px] text-slate-400">0.00 &mu;s</div>
+            </div>
+
+            <!-- LU / PA9 -->
+            <div class="grid grid-cols-12 items-center gap-2 rounded-lg bg-slate-900/70 border border-slate-800/80 px-2.5 py-1.5">
+              <div class="col-span-4 sm:col-span-3 text-[11px] mono">
+                <strong class="text-emerald-300">LU</strong> <span class="text-slate-400">PA9</span>
+                <span id="tbChLUState" class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400">OFF</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7">
+                <svg viewBox="0 0 240 24" class="w-full h-6">
+                  <line x1="0" y1="20" x2="240" y2="20" stroke="#1e293b" stroke-width="1"/>
+                  <path id="tbWaveLU" d="M 0 20 L 240 20" fill="none" stroke="#10b981" stroke-width="2"/>
+                </svg>
+              </div>
+              <div id="tbChLUPw" class="col-span-3 sm:col-span-2 text-right mono text-[11px] text-slate-400">0.00 &mu;s</div>
+            </div>
+
+            <!-- HV / PA10 -->
+            <div class="grid grid-cols-12 items-center gap-2 rounded-lg bg-slate-900/70 border border-slate-800/80 px-2.5 py-1.5">
+              <div class="col-span-4 sm:col-span-3 text-[11px] mono">
+                <strong class="text-amber-300">HV</strong> <span class="text-slate-400">PA10</span>
+                <span id="tbChHVState" class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400">OFF</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7">
+                <svg viewBox="0 0 240 24" class="w-full h-6">
+                  <line x1="0" y1="20" x2="240" y2="20" stroke="#1e293b" stroke-width="1"/>
+                  <path id="tbWaveHV" d="M 0 20 L 240 20" fill="none" stroke="#fbbf24" stroke-width="2"/>
+                </svg>
+              </div>
+              <div id="tbChHVPw" class="col-span-3 sm:col-span-2 text-right mono text-[11px] text-slate-400">0.00 &mu;s</div>
+            </div>
+
+            <!-- LV / PA11 -->
+            <div class="grid grid-cols-12 items-center gap-2 rounded-lg bg-slate-900/70 border border-slate-800/80 px-2.5 py-1.5">
+              <div class="col-span-4 sm:col-span-3 text-[11px] mono">
+                <strong class="text-emerald-300">LV</strong> <span class="text-slate-400">PA11</span>
+                <span id="tbChLVState" class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400">OFF</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7">
+                <svg viewBox="0 0 240 24" class="w-full h-6">
+                  <line x1="0" y1="20" x2="240" y2="20" stroke="#1e293b" stroke-width="1"/>
+                  <path id="tbWaveLV" d="M 0 20 L 240 20" fill="none" stroke="#10b981" stroke-width="2"/>
+                </svg>
+              </div>
+              <div id="tbChLVPw" class="col-span-3 sm:col-span-2 text-right mono text-[11px] text-slate-400">0.00 &mu;s</div>
+            </div>
+
+            <!-- HW / PA15 -->
+            <div class="grid grid-cols-12 items-center gap-2 rounded-lg bg-slate-900/70 border border-slate-800/80 px-2.5 py-1.5">
+              <div class="col-span-4 sm:col-span-3 text-[11px] mono">
+                <strong class="text-rose-300">HW</strong> <span class="text-slate-400">PA15</span>
+                <span id="tbChHWState" class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400">OFF</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7">
+                <svg viewBox="0 0 240 24" class="w-full h-6">
+                  <line x1="0" y1="20" x2="240" y2="20" stroke="#1e293b" stroke-width="1"/>
+                  <path id="tbWaveHW" d="M 0 20 L 240 20" fill="none" stroke="#fb7185" stroke-width="2"/>
+                </svg>
+              </div>
+              <div id="tbChHWPw" class="col-span-3 sm:col-span-2 text-right mono text-[11px] text-slate-400">0.00 &mu;s</div>
+            </div>
+
+            <!-- LW / PB3 -->
+            <div class="grid grid-cols-12 items-center gap-2 rounded-lg bg-slate-900/70 border border-slate-800/80 px-2.5 py-1.5">
+              <div class="col-span-4 sm:col-span-3 text-[11px] mono">
+                <strong class="text-emerald-300">LW</strong> <span class="text-slate-400">PB3</span>
+                <span id="tbChLWState" class="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400">OFF</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7">
+                <svg viewBox="0 0 240 24" class="w-full h-6">
+                  <line x1="0" y1="20" x2="240" y2="20" stroke="#1e293b" stroke-width="1"/>
+                  <path id="tbWaveLW" d="M 0 20 L 240 20" fill="none" stroke="#10b981" stroke-width="2"/>
+                </svg>
+              </div>
+              <div id="tbChLWPw" class="col-span-3 sm:col-span-2 text-right mono text-[11px] text-slate-400">0.00 &mu;s</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6-Step Commutation Pattern Matrix Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/90">
+          <table class="w-full text-left border-collapse mono text-[11px]">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 bg-slate-900/80">
+                <th class="py-2 px-2.5">Pola</th>
+                <th class="py-2 px-2.5">Hall (HA&middot;HB&middot;HC)</th>
+                <th class="py-2 px-2.5">High (PWM)</th>
+                <th class="py-2 px-2.5">Low (ON)</th>
+                <th class="py-2 px-2.5 text-center">HU</th>
+                <th class="py-2 px-2.5 text-center">LU</th>
+                <th class="py-2 px-2.5 text-center">HV</th>
+                <th class="py-2 px-2.5 text-center">LV</th>
+                <th class="py-2 px-2.5 text-center">HW</th>
+                <th class="py-2 px-2.5 text-center">LW</th>
+                <th class="py-2 px-2.5 text-right">Lebar Pulsa</th>
+              </tr>
+            </thead>
+            <tbody id="tbPatternTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
     // =========================================================================
     // STATE & ELEMENTS
     // =========================================================================
+    const HALL_SEQ = [5, 1, 3, 2, 6, 4]; // Urutan 6-step standar: 101->001->011->010->110->100
+    const TB_FWD_LUT = {
+      5: { step: 1, high: 'HW', highPin: 'PA15', low: 'LV', lowPin: 'PA11', bits: [0,0,0,1,1,0] },
+      1: { step: 2, high: 'HW', highPin: 'PA15', low: 'LU', lowPin: 'PA9',  bits: [0,1,0,0,1,0] },
+      3: { step: 3, high: 'HV', highPin: 'PA10', low: 'LU', lowPin: 'PA9',  bits: [0,1,1,0,0,0] },
+      2: { step: 4, high: 'HV', highPin: 'PA10', low: 'LW', lowPin: 'PB3',  bits: [0,0,1,0,0,1] },
+      6: { step: 5, high: 'HU', highPin: 'PA8',  low: 'LW', lowPin: 'PB3',  bits: [1,0,0,0,0,1] },
+      4: { step: 6, high: 'HU', highPin: 'PA8',  low: 'LV', lowPin: 'PA11', bits: [1,0,0,1,0,0] }
+    };
+    const TB_REV_LUT = {
+      5: { step: 1, high: 'HV', highPin: 'PA10', low: 'LW', lowPin: 'PB3',  bits: [0,0,1,0,0,1] },
+      1: { step: 2, high: 'HU', highPin: 'PA8',  low: 'LW', lowPin: 'PB3',  bits: [1,0,0,0,0,1] },
+      3: { step: 3, high: 'HU', highPin: 'PA8',  low: 'LV', lowPin: 'PA11', bits: [1,0,0,1,0,0] },
+      2: { step: 4, high: 'HW', highPin: 'PA15', low: 'LV', lowPin: 'PA11', bits: [0,0,0,1,1,0] },
+      6: { step: 5, high: 'HW', highPin: 'PA15', low: 'LU', lowPin: 'PA9',  bits: [0,1,0,0,1,0] },
+      4: { step: 6, high: 'HV', highPin: 'PA10', low: 'LU', lowPin: 'PA9',  bits: [0,1,1,0,0,0] }
+    };
+
     const state = {
       connected: false,
       simMode: false,
@@ -736,6 +1084,8 @@
       port: null,
       writer: null,
       reader: null,
+      readLoopActive: false,
+      rxBuffer: '',
       recording: false,
       recTimer: null,
       recRows: [],
@@ -743,13 +1093,27 @@
       chartPoints: [],
       motorAngle: 0,
       calActive: false,
+      calType: null,
       wizActive: false,
       wizStep: 0,
       wizTimer: null,
       phaseIdx: 0,
+      tb: {
+        hall: 5,           // 3-bit 0b(HA)(HB)(HC)
+        haV: 3.30,
+        hbV: 0.00,
+        hcV: 3.30,
+        hasExplicitHall: false,
+        ccr: 0,
+        pwmBits: [0,0,0,0,0,0], // [HU, LU, HV, LV, HW, LW]
+        hasExplicitPwm: false,
+        lockStep: 0,       // 0 = Auto, 1..6 = Lock step untuk inspeksi di Simulasi
+        hallHistory: [],
+        pb0History: []
+      },
       cfg: {
         KP: 0.030, KI: 0.150, KD: 0.0005,
-        VMIN: 0.800, VMAX: 2.500, MAXRPM: 3000, POLEPAIRS: 7
+        VMIN: 0.800, VMAX: 2.500, MAXRPM: 3000, POLEPAIRS: 4, HALLDUTY: 18
       },
       live: {
         duty: 0, err: 0, ref: 0, act: 0, dir: 'STOP', volt: 0.800
@@ -760,11 +1124,11 @@
     const el = {
       connBadge: $('connBadge'), connDot: $('connDot'), connText: $('connText'),
       btnConnect: $('btnConnect'), btnSimToggle: $('btnSimToggle'),
-      btnModeDashboard: $('btnModeDashboard'), btnModeSettings: $('btnModeSettings'),
+      btnModeDashboard: $('btnModeDashboard'), btnModeSettings: $('btnModeSettings'), btnModeTestbench: $('btnModeTestbench'),
       btnAbort: $('btnAbort'), simBar: $('simBar'),
       simVoltSlider: $('simVoltSlider'), simVoltLabel: $('simVoltLabel'),
       simDirStop: $('simDirStop'), simDirFwd: $('simDirFwd'), simDirRev: $('simDirRev'),
-      viewDashboard: $('viewDashboard'), viewSettings: $('viewSettings'),
+      viewDashboard: $('viewDashboard'), viewSettings: $('viewSettings'), viewTestbench: $('viewTestbench'),
       dashDirLeds: $('dashDirLeds'), dashGearBadge: $('dashGearBadge'),
       dashThrSegs: $('dashThrSegs'), dashThrBarVal: $('dashThrBarVal'),
       dashDutyArc: $('dashDutyArc'), dashDutyNeedle: $('dashDutyNeedle'),
@@ -794,7 +1158,23 @@
       wizHallDuty: $('wizHallDuty'), btnWizHallRetry: $('btnWizHallRetry'),
       wizStep3: $('wizStep3'), wizRpmMsg: $('wizRpmMsg'), wizRpmBar: $('wizRpmBar'),
       wizStep4: $('wizStep4'), wizRevMsg: $('wizRevMsg'), wizRevBar: $('wizRevBar'),
-      consoleLog: $('consoleLog'), btnClearLog: $('btnClearLog')
+      consoleLog: $('consoleLog'), btnClearLog: $('btnClearLog'),
+      // Testbench elements
+      tbSourceLabel: $('tbSourceLabel'),
+      tbHallCode: $('tbHallCode'), tbHallHealth: $('tbHallHealth'),
+      tbHallABadge: $('tbHallABadge'), tbHallAVolt: $('tbHallAVolt'), tbHallABar: $('tbHallABar'), tbCardHA: $('tbCardHA'),
+      tbHallBBadge: $('tbHallBBadge'), tbHallBVolt: $('tbHallBVolt'), tbHallBBar: $('tbHallBBar'), tbCardHB: $('tbCardHB'),
+      tbHallCBadge: $('tbHallCBadge'), tbHallCVolt: $('tbHallCVolt'), tbHallCBar: $('tbHallCBar'), tbCardHC: $('tbCardHC'),
+      tbHallWaveA: $('tbHallWaveA'), tbHallWaveB: $('tbHallWaveB'), tbHallWaveC: $('tbHallWaveC'),
+      tbPb0Zone: $('tbPb0Zone'), tbPb0Volt: $('tbPb0Volt'), tbPb0Adc: $('tbPb0Adc'), tbPb0Pct: $('tbPb0Pct'),
+      tbVminLbl: $('tbVminLbl'), tbVmaxLbl: $('tbVmaxLbl'), tbPb0Bar: $('tbPb0Bar'),
+      tbMarkVmin: $('tbMarkVmin'), tbMarkVmax: $('tbMarkVmax'), tbPb0Wave: $('tbPb0Wave'),
+      tbActivePatternBadge: $('tbActivePatternBadge'),
+      tbPulseOn: $('tbPulseOn'), tbPulseOff: $('tbPulseOff'), tbPwmDuty: $('tbPwmDuty'), tbPwmCcr: $('tbPwmCcr'),
+      tbWaveHU: $('tbWaveHU'), tbWaveLU: $('tbWaveLU'), tbWaveHV: $('tbWaveHV'), tbWaveLV: $('tbWaveLV'), tbWaveHW: $('tbWaveHW'), tbWaveLW: $('tbWaveLW'),
+      tbChHUState: $('tbChHUState'), tbChLUState: $('tbChLUState'), tbChHVState: $('tbChHVState'), tbChLVState: $('tbChLVState'), tbChHWState: $('tbChHWState'), tbChLWState: $('tbChLWState'),
+      tbChHUPw: $('tbChHUPw'), tbChLUPw: $('tbChLUPw'), tbChHVPw: $('tbChHVPw'), tbChLVPw: $('tbChLVPw'), tbChHWPw: $('tbChHWPw'), tbChLWPw: $('tbChLWPw'),
+      tbPatternTableBody: $('tbPatternTableBody')
     };
 
     // =========================================================================
@@ -832,16 +1212,23 @@
     }
 
     function switchMode(mode) {
+      el.viewDashboard.classList.add('hidden');
+      el.viewSettings.classList.add('hidden');
+      if (el.viewTestbench) el.viewTestbench.classList.add('hidden');
+      el.btnModeDashboard.classList.remove('active');
+      el.btnModeSettings.classList.remove('active');
+      if (el.btnModeTestbench) el.btnModeTestbench.classList.remove('active');
+
       if (mode === 'dashboard') {
         el.viewDashboard.classList.remove('hidden');
-        el.viewSettings.classList.add('hidden');
         el.btnModeDashboard.classList.add('active');
-        el.btnModeSettings.classList.remove('active');
-      } else {
-        el.viewDashboard.classList.add('hidden');
+      } else if (mode === 'settings') {
         el.viewSettings.classList.remove('hidden');
-        el.btnModeDashboard.classList.remove('active');
         el.btnModeSettings.classList.add('active');
+      } else if (mode === 'testbench') {
+        if (el.viewTestbench) el.viewTestbench.classList.remove('hidden');
+        if (el.btnModeTestbench) el.btnModeTestbench.classList.add('active');
+        updateTestbenchDisplays();
       }
     }
 
@@ -917,6 +1304,20 @@
       // Throttle 8-Segment LED Bar
       const thrRange = Math.max(0.1, state.cfg.VMAX - state.cfg.VMIN);
       const thrPct = Math.round(Math.min(100, Math.max(0, ((volt - state.cfg.VMIN) / thrRange) * 100)));
+      if (el.dashThrBarVal) el.dashThrBarVal.textContent = `${thrPct}%`;
+      if (el.dashThrSegs) {
+        const segs = el.dashThrSegs.querySelectorAll('.thr-seg');
+        const activeCount = Math.round((thrPct / 100) * segs.length);
+        segs.forEach((seg, idx) => {
+          seg.classList.remove('on-green', 'on-amber', 'on-red');
+          if (idx < activeCount) {
+            if (idx < 4) seg.classList.add('on-green');
+            else if (idx < 6) seg.classList.add('on-amber');
+            else seg.classList.add('on-red');
+          }
+        });
+      }
+
       // Throttle SVG live bar + grip twist + wire signal speed
       el.thrSvgBar.setAttribute('width', String((thrPct / 100) * 150));
       el.thrSvgVolt.textContent = `Throttle: ${volt.toFixed(3)} V (${thrPct}%)`;
@@ -941,6 +1342,232 @@
       state.chartPoints.push({ ref, act, duty });
       if (state.chartPoints.length > 80) state.chartPoints.shift();
       renderChart();
+
+      // Update Testbench real-time signals (Hall A/B/C, Throttle PB0, PWM 6-pola & lebar pulsa)
+      updateTestbenchDisplays();
+    }
+
+    // =========================================================================
+    // TESTBENCH RENDERER (1. HALL A/B/C | 2. THROTTLE PB0 | 3. PWM 6-POLA)
+    // =========================================================================
+    function buildPwmWavePath(mode, dutyPct) {
+      // 2 periode pada SVG lebar 240px (120px per periode = 40.96 us), Y: HIGH=4, LOW=20
+      if (mode === 'OFF') return 'M 0 20 L 240 20';
+      if (mode === 'ON')  return 'M 0 4 L 240 4';
+      const d = Math.min(95, Math.max(0, dutyPct));
+      if (d <= 0.1) return 'M 0 20 L 240 20';
+      const onW = Math.max(3, (d / 100) * 120);
+      const x1 = onW.toFixed(1);
+      const x2 = (120 + onW).toFixed(1);
+      return `M 0 20 L 0 4 L ${x1} 4 L ${x1} 20 L 120 20 L 120 4 L ${x2} 4 L ${x2} 20 L 240 20`;
+    }
+
+    function updateHallCardUi(cardEl, badgeEl, voltEl, barEl, voltage, bitVal, activeColorClass) {
+      if (!voltEl || !badgeEl || !barEl) return;
+      const isHigh = bitVal === 1 || voltage >= 1.65;
+      voltEl.textContent = `${voltage.toFixed(2)} V`;
+      voltEl.className = isHigh ? 'text-2xl font-extrabold mono text-white' : 'text-2xl font-extrabold mono text-slate-500';
+      badgeEl.textContent = isHigh ? 'HIGH (1)' : 'LOW (0)';
+      badgeEl.className = isHigh
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold mono bg-slate-800 text-slate-400 border border-slate-700';
+      const pct = Math.min(100, Math.max(0, (voltage / 3.3) * 100));
+      barEl.style.width = `${pct.toFixed(0)}%`;
+      if (cardEl) {
+        cardEl.className = isHigh
+          ? `rounded-xl bg-slate-950/90 border ${activeColorClass} p-3 space-y-2 transition`
+          : 'rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-2 transition';
+      }
+    }
+
+    function updateTestbenchDisplays() {
+      if (!el.tbHallCode) return;
+
+      const { duty, dir, volt } = state.live;
+      if (el.tbSourceLabel) {
+        if (state.connected) el.tbSourceLabel.textContent = 'USB-TTL Real-Time (STM32F411)';
+        else if (state.simMode) el.tbSourceLabel.textContent = state.tb.lockStep > 0 ? `Mode Simulasi (Kunci Pola P${state.tb.lockStep})` : 'Mode Simulasi (Otomatis)';
+        else el.tbSourceLabel.textContent = 'Standby (Hubungkan USB-TTL / Aktifkan Simulasi)';
+      }
+
+      // 1. Hall A, Hall B, Hall C
+      let hallVal = state.tb.hall & 0x07;
+      if (!state.connected && state.tb.lockStep >= 1 && state.tb.lockStep <= 6) {
+        hallVal = HALL_SEQ[state.tb.lockStep - 1];
+      }
+      const haBit = (hallVal >> 2) & 1;
+      const hbBit = (hallVal >> 1) & 1;
+      const hcBit = hallVal & 1;
+      const haV = state.tb.hasExplicitHall ? state.tb.haV : (haBit ? 3.30 : 0.00);
+      const hbV = state.tb.hasExplicitHall ? state.tb.hbV : (hbBit ? 3.30 : 0.00);
+      const hcV = state.tb.hasExplicitHall ? state.tb.hcV : (hcBit ? 3.30 : 0.00);
+
+      el.tbHallCode.textContent = `${haBit}${hbBit}${hcBit} (${hallVal})`;
+      const isFault = (hallVal === 0 || hallVal === 7);
+      el.tbHallHealth.textContent = isFault ? 'FAULT' : 'VALID';
+      el.tbHallHealth.className = isFault
+        ? 'px-2.5 py-1 rounded-lg font-bold bg-rose-950/80 border border-rose-500/50 text-rose-300'
+        : 'px-2.5 py-1 rounded-lg font-bold bg-emerald-950/80 border border-emerald-500/50 text-emerald-300';
+
+      updateHallCardUi(el.tbCardHA, el.tbHallABadge, el.tbHallAVolt, el.tbHallABar, haV, haBit, 'border-sky-500/50');
+      updateHallCardUi(el.tbCardHB, el.tbHallBBadge, el.tbHallBVolt, el.tbHallBBar, hbV, hbBit, 'border-emerald-500/50');
+      updateHallCardUi(el.tbCardHC, el.tbHallCBadge, el.tbHallCVolt, el.tbHallCBar, hcV, hcBit, 'border-amber-500/50');
+
+      // Rekam jejak sinyal Hall (maks 50 sampel)
+      state.tb.hallHistory.push({ a: haBit, b: hbBit, c: hcBit });
+      if (state.tb.hallHistory.length > 50) state.tb.hallHistory.shift();
+      if (state.tb.hallHistory.length >= 2) {
+        const dx = (594 - 38) / (state.tb.hallHistory.length - 1);
+        const mkStepPts = (key, yHi, yLo) => {
+          let pts = [];
+          state.tb.hallHistory.forEach((h, i) => {
+            const x = (38 + i * dx).toFixed(1);
+            const y = h[key] ? yHi : yLo;
+            if (i > 0) {
+              const prevY = state.tb.hallHistory[i - 1][key] ? yHi : yLo;
+              if (prevY !== y) pts.push(`${x},${prevY}`);
+            }
+            pts.push(`${x},${y}`);
+          });
+          return pts.join(' ');
+        };
+        el.tbHallWaveA.setAttribute('points', mkStepPts('a', 7, 26));
+        el.tbHallWaveB.setAttribute('points', mkStepPts('b', 39, 58));
+        el.tbHallWaveC.setAttribute('points', mkStepPts('c', 71, 90));
+      }
+
+      // 2. Throttle PB0
+      const vClamp = Math.min(3.3, Math.max(0, volt));
+      const adc12 = Math.round((vClamp / 3.3) * 4095);
+      const thrRange = Math.max(0.1, state.cfg.VMAX - state.cfg.VMIN);
+      const thrPct = Math.min(95, Math.max(0, ((vClamp - state.cfg.VMIN) / thrRange) * 95));
+      el.tbPb0Volt.textContent = vClamp.toFixed(3);
+      el.tbPb0Adc.textContent = `${adc12} / 4095`;
+      el.tbPb0Pct.textContent = `${thrPct.toFixed(1)}%`;
+      el.tbVminLbl.textContent = `${state.cfg.VMIN.toFixed(3)}V`;
+      el.tbVmaxLbl.textContent = `${state.cfg.VMAX.toFixed(3)}V`;
+      el.tbPb0Bar.style.width = `${((vClamp / 3.3) * 100).toFixed(1)}%`;
+      el.tbMarkVmin.style.left = `${Math.min(100, (state.cfg.VMIN / 3.3) * 100).toFixed(1)}%`;
+      el.tbMarkVmax.style.left = `${Math.min(100, (state.cfg.VMAX / 3.3) * 100).toFixed(1)}%`;
+
+      if (vClamp <= state.cfg.VMIN) {
+        el.tbPb0Zone.textContent = 'DEADZONE (0%)';
+        el.tbPb0Zone.className = 'px-2.5 py-1 rounded-lg text-xs font-bold mono bg-slate-900 border border-slate-700 text-slate-400';
+      } else if (vClamp >= state.cfg.VMAX) {
+        el.tbPb0Zone.textContent = 'FULL THROTTLE (95%)';
+        el.tbPb0Zone.className = 'px-2.5 py-1 rounded-lg text-xs font-bold mono bg-rose-950/80 border border-rose-500/50 text-rose-300';
+      } else {
+        el.tbPb0Zone.textContent = `AKTIF (${thrPct.toFixed(1)}%)`;
+        el.tbPb0Zone.className = 'px-2.5 py-1 rounded-lg text-xs font-bold mono bg-emerald-950/80 border border-emerald-500/50 text-emerald-300';
+      }
+
+      state.tb.pb0History.push(vClamp);
+      if (state.tb.pb0History.length > 60) state.tb.pb0History.shift();
+      if (state.tb.pb0History.length >= 2) {
+        const dxV = 420 / (state.tb.pb0History.length - 1);
+        el.tbPb0Wave.setAttribute('points', state.tb.pb0History.map((v, i) => `${(i * dxV).toFixed(1)},${(66 - (v / 3.3) * 60).toFixed(1)}`).join(' '));
+      }
+
+      // 3. PWM 6-Pola & Lebar Pulsa (f = 24.414 kHz, T = 40.96 us, ARR = 4095)
+      const periodUs = 40.96;
+      const isOutputActive = (!isFault) && ((duty > 0.1 && dir !== 'STOP') || (!state.connected && state.tb.lockStep > 0));
+      const effDuty = isOutputActive ? (duty > 0.1 ? duty : 30.0) : 0.0;
+      const ccrVal = state.tb.hasExplicitPwm ? state.tb.ccr : Math.min(3890, Math.round((effDuty / 100) * 4095));
+      const pulseOnUs = (ccrVal / 4096) * periodUs;
+      const pulseOffUs = Math.max(0, periodUs - pulseOnUs);
+
+      el.tbPulseOn.textContent = `${pulseOnUs.toFixed(2)} µs`;
+      el.tbPulseOff.textContent = `${pulseOffUs.toFixed(2)} µs`;
+      el.tbPwmDuty.textContent = `${effDuty.toFixed(1)}%`;
+      el.tbPwmCcr.textContent = `${ccrVal} / 4095`;
+
+      const activeLut = (dir === 'REVERSE') ? TB_REV_LUT : TB_FWD_LUT;
+      const patInfo = activeLut[hallVal] || null;
+      let bits = [0, 0, 0, 0, 0, 0]; // [HU, LU, HV, LV, HW, LW]
+
+      if (state.tb.hasExplicitPwm) {
+        bits = state.tb.pwmBits;
+      } else if (isOutputActive && patInfo) {
+        bits = patInfo.bits;
+      }
+
+      if (isOutputActive && patInfo) {
+        el.tbActivePatternBadge.textContent = `Pola ${patInfo.step} (${dir === 'REVERSE' ? 'REV' : 'FWD'}): ${patInfo.high}(${patInfo.highPin}) PWM + ${patInfo.low}(${patInfo.lowPin}) ON`;
+        el.tbActivePatternBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold mono bg-emerald-950/80 border border-emerald-500/50 text-emerald-300';
+      } else if (isFault) {
+        el.tbActivePatternBadge.textContent = 'HALL FAULT — ALL OFF';
+        el.tbActivePatternBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold mono bg-rose-950/80 border border-rose-500/50 text-rose-300';
+      } else {
+        el.tbActivePatternBadge.textContent = 'ALL OFF (STOP)';
+        el.tbActivePatternBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-extrabold mono bg-slate-900 border border-slate-700 text-amber-300';
+      }
+
+      // Render 6 channel oscilloscope rows
+      const chDefs = [
+        { idx: 0, isHigh: true,  wave: el.tbWaveHU, badge: el.tbChHUState, pw: el.tbChHUPw },
+        { idx: 1, isHigh: false, wave: el.tbWaveLU, badge: el.tbChLUState, pw: el.tbChLUPw },
+        { idx: 2, isHigh: true,  wave: el.tbWaveHV, badge: el.tbChHVState, pw: el.tbChHVPw },
+        { idx: 3, isHigh: false, wave: el.tbWaveLV, badge: el.tbChLVState, pw: el.tbChLVPw },
+        { idx: 4, isHigh: true,  wave: el.tbWaveHW, badge: el.tbChHWState, pw: el.tbChHWPw },
+        { idx: 5, isHigh: false, wave: el.tbWaveLW, badge: el.tbChLWState, pw: el.tbChLWPw }
+      ];
+
+      chDefs.forEach((ch) => {
+        const on = bits[ch.idx] === 1 && (isOutputActive || state.tb.hasExplicitPwm);
+        if (!on) {
+          ch.wave.setAttribute('d', buildPwmWavePath('OFF', 0));
+          ch.badge.textContent = 'OFF';
+          ch.badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-400';
+          ch.pw.textContent = '0.00 µs';
+          ch.pw.className = 'col-span-3 sm:col-span-2 text-right mono text-[11px] text-slate-500';
+        } else if (ch.isHigh) {
+          ch.wave.setAttribute('d', buildPwmWavePath('PWM', effDuty));
+          ch.badge.textContent = `PWM ${effDuty.toFixed(0)}%`;
+          ch.badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40';
+          ch.pw.textContent = `${pulseOnUs.toFixed(2)} µs`;
+          ch.pw.className = 'col-span-3 sm:col-span-2 text-right mono text-[11px] font-bold text-sky-300';
+        } else {
+          ch.wave.setAttribute('d', buildPwmWavePath('ON', 100));
+          ch.badge.textContent = 'ON';
+          ch.badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          ch.pw.textContent = 'DC HIGH';
+          ch.pw.className = 'col-span-3 sm:col-span-2 text-right mono text-[11px] font-bold text-emerald-300';
+        }
+      });
+
+      // Render 6-pattern table
+      const rowsHtml = HALL_SEQ.map((hCode) => {
+        const p = activeLut[hCode];
+        const bStr = hCode.toString(2).padStart(3, '0');
+        const isRowActive = (hCode === hallVal && isOutputActive);
+        const rowCls = isRowActive
+          ? 'bg-sky-500/15 text-white font-bold'
+          : 'text-slate-400 hover:bg-slate-900/60';
+        const cellTag = (bit, isHigh) => {
+          if (!bit) return '<span class="text-slate-600">0</span>';
+          return isHigh
+            ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-300">PWM</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-300">ON</span>';
+        };
+        const pwCell = isRowActive
+          ? `<span class="text-sky-300">${pulseOnUs.toFixed(2)} µs (${effDuty.toFixed(1)}%)</span>`
+          : `<span class="text-slate-600">—</span>`;
+
+        return `<tr class="${rowCls}">
+          <td class="py-1.5 px-2.5">P${p.step}</td>
+          <td class="py-1.5 px-2.5">${bStr} (${hCode})</td>
+          <td class="py-1.5 px-2.5 text-sky-300">${p.high} (${p.highPin})</td>
+          <td class="py-1.5 px-2.5 text-emerald-300">${p.low} (${p.lowPin})</td>
+          <td class="py-1.5 px-2.5 text-center">${cellTag(p.bits[0], true)}</td>
+          <td class="py-1.5 px-2.5 text-center">${cellTag(p.bits[1], false)}</td>
+          <td class="py-1.5 px-2.5 text-center">${cellTag(p.bits[2], true)}</td>
+          <td class="py-1.5 px-2.5 text-center">${cellTag(p.bits[3], false)}</td>
+          <td class="py-1.5 px-2.5 text-center">${cellTag(p.bits[4], true)}</td>
+          <td class="py-1.5 px-2.5 text-center">${cellTag(p.bits[5], false)}</td>
+          <td class="py-1.5 px-2.5 text-right">${pwCell}</td>
+        </tr>`;
+      }).join('');
+      el.tbPatternTableBody.innerHTML = rowsHtml;
     }
 
     function renderChart(sourcePoints = null) {
@@ -977,11 +1604,12 @@
       if (!isCtrlReady(`kalibrasi throttle ${type}`)) return;
       if (state.calActive || state.wizActive) return;
       state.calActive = true;
+      state.calType = `V${type}`;
       el.btnAbort.classList.remove('hidden');
       el.thrActionBanner.classList.remove('hidden');
       if (el.thrTwistGuide) el.thrTwistGuide.classList.remove('hidden');
 
-      logConsole('TX', `CAL V${type}`);
+      sendSerial(`CAL V${type}`);
       const startMs = Date.now();
       let scanSum = 0;
       let scanCount = 0;
@@ -1000,17 +1628,22 @@
           const rem = Math.max(0, 10 - elapsed);
           scanSum += state.live.volt;
           scanCount++;
-          el.thrActionBanner.textContent = `LEPAS GAS (0%) — SCANNING... ${Math.ceil(rem)} dtk`;
 
-          if (elapsed >= 10) {
+          if (elapsed < 10) {
+            el.thrActionBanner.textContent = `LEPAS GAS (0%) — SCANNING... ${Math.ceil(rem)} dtk`;
+          } else if (state.connected) {
+            el.thrActionBanner.textContent = 'Menunggu konfirmasi STM32 (CAL_DONE:VMIN)...';
+            if (elapsed > 14) {
+              state.calActive = false;
+              state.calType = null;
+              el.btnAbort.classList.add('hidden');
+              resetThrottleAnim();
+              logConsole('ERR', 'Timeout menunggu CAL_DONE:VMIN dari STM32');
+              showToast('STM32 tidak merespons kalibrasi MIN (cek kabel PA2/PA3)!', 'err');
+            }
+          } else {
             const val = scanCount > 0 ? (scanSum / scanCount) : state.live.volt;
-            state.cfg.VMIN = val;
-            el.lblVmin.textContent = `${val.toFixed(3)} V`;
-            state.calActive = false;
-            el.btnAbort.classList.add('hidden');
-            resetThrottleAnim();
-            logConsole('OK', `CAL_DONE:VMIN=${val.toFixed(3)}`);
-            showToast(`Kalibrasi MIN selesai: ${val.toFixed(3)} V`, 'ok');
+            finishThrottleCal('VMIN', val);
           }
         }, 100);
       } else {
@@ -1047,17 +1680,39 @@
             if (el.thrScanBeam) el.thrScanBeam.classList.add('hidden');
             if (el.thrTwistArrowUp) el.thrTwistArrowUp.classList.add('hidden');
             if (el.thrTwistArrowDown) el.thrTwistArrowDown.classList.remove('hidden');
+          } else if (state.connected) {
+            el.thrActionBanner.textContent = 'Menunggu konfirmasi STM32 (CAL_DONE:VMAX)...';
+            if (elapsed > 19) {
+              state.calActive = false;
+              state.calType = null;
+              el.btnAbort.classList.add('hidden');
+              resetThrottleAnim();
+              logConsole('ERR', 'Timeout menunggu CAL_DONE:VMAX dari STM32');
+              showToast('STM32 tidak merespons kalibrasi MAX (cek kabel PA2/PA3)!', 'err');
+            }
           } else {
-            state.cfg.VMAX = Math.max(state.cfg.VMIN + 0.2, maxResult);
-            el.lblVmax.textContent = `${state.cfg.VMAX.toFixed(3)} V`;
-            state.calActive = false;
-            el.btnAbort.classList.add('hidden');
-            resetThrottleAnim();
-            logConsole('OK', `CAL_DONE:VMAX=${state.cfg.VMAX.toFixed(3)}`);
-            showToast(`Kalibrasi MAX selesai: ${state.cfg.VMAX.toFixed(3)} V`, 'ok');
+            finishThrottleCal('VMAX', Math.max(state.cfg.VMIN + 0.2, maxResult));
           }
         }, 100);
       }
+    }
+
+    function finishThrottleCal(key, val) {
+      if (key === 'VMIN') {
+        state.cfg.VMIN = val;
+        el.lblVmin.textContent = `${val.toFixed(3)} V`;
+        logConsole('OK', `CAL_DONE:VMIN=${val.toFixed(3)}`);
+        showToast(`Kalibrasi MIN selesai: ${val.toFixed(3)} V`, 'ok');
+      } else {
+        state.cfg.VMAX = val;
+        el.lblVmax.textContent = `${val.toFixed(3)} V`;
+        logConsole('OK', `CAL_DONE:VMAX=${val.toFixed(3)}`);
+        showToast(`Kalibrasi MAX selesai: ${val.toFixed(3)} V`, 'ok');
+      }
+      state.calActive = false;
+      state.calType = null;
+      el.btnAbort.classList.add('hidden');
+      resetThrottleAnim();
     }
 
     // =========================================================================
@@ -1081,24 +1736,34 @@
       hideAllWizPanels();
       el.wizStep1.classList.remove('hidden');
       el.wizPoleErr.classList.add('hidden');
+      el.btnWizPoleAuto.disabled = false;
+      el.btnWizPoleManualOk.disabled = false;
+      el.btnWizPoleAuto.textContent = 'Mulai Deteksi Otomatis';
       el.wizStageLabel.textContent = 'Tahap 1/4: Pair Poles (Manual / Otomatis)';
       setMotorVisualMode(1);
     }
 
-    function abortAll() {
+    function abortAll(fromRemote = false) {
+      if (!fromRemote && state.connected) {
+        sendSerial('ABORT');
+      }
       clearInterval(state.wizTimer);
       state.calActive = false;
+      state.calType = null;
       state.wizActive = false;
       state.wizStep = 0;
       el.btnAbort.classList.add('hidden');
       resetThrottleAnim();
+      el.btnWizPoleAuto.disabled = false;
+      el.btnWizPoleManualOk.disabled = false;
+      el.btnWizPoleAuto.textContent = 'Mulai Deteksi Otomatis';
       el.btnConfigNow.classList.remove('bg-rose-600');
       el.btnConfigNow.textContent = 'Config Now';
       hideAllWizPanels();
       el.wizStageLabel.textContent = 'Dibatalkan (ABORT)';
       setMotorVisualMode(0);
       showToast('Proses dihentikan (ABORT)', 'err');
-      logConsole('ERR', 'CAL_ABORTED');
+      if (!fromRemote) logConsole('ERR', 'CAL_ABORTED');
     }
 
     function goStage2Hall() {
@@ -1108,14 +1773,28 @@
       el.wizHallRetryBox.classList.add('hidden');
       el.wizStageLabel.textContent = 'Tahap 2/4: Kalibrasi Sensor Hall (HA·HB·HC) — 1 dtk/sinyal';
       setMotorVisualMode(2);
-      logConsole('TX', 'CAL HALL');
+      sendSerial('CAL HALL');
 
       const stepNames = ['HU+LV', 'HU+LW', 'HV+LW', 'HV+LU', 'HW+LU', 'HW+LV'];
       let sigIdx = 0;
-      el.wizHallMsg.textContent = `Memberi sinyal ${sigIdx + 1}/6 (${stepNames[sigIdx]}) — durasi 1 detik...`;
-      logConsole('INFO', `HALL Step ${sigIdx + 1}/6 (${stepNames[sigIdx]}) 1 dtk`);
+      el.wizHallMsg.textContent = state.connected
+        ? 'Mengirim perintah CAL HALL ke STM32 (6 sinyal × 1 detik)...'
+        : `Memberi sinyal 1/6 (${stepNames[0]}) — durasi 1 detik...`;
 
       clearInterval(state.wizTimer);
+      if (state.connected) {
+        const t0 = Date.now();
+        state.wizTimer = setInterval(() => {
+          if (!state.wizActive || state.wizStep !== 2) return clearInterval(state.wizTimer);
+          if ((Date.now() - t0) > 12000) {
+            clearInterval(state.wizTimer);
+            handleCalFail('HALL', 'Timeout: STM32 tidak merespons CAL HALL (cek kabel PA2/PA3 & power).');
+          }
+        }, 250);
+        return;
+      }
+
+      logConsole('INFO', `HALL Step 1/6 (${stepNames[0]}) 1 dtk`);
       state.wizTimer = setInterval(() => {
         if (!state.wizActive || state.wizStep !== 2) {
           clearInterval(state.wizTimer);
@@ -1125,7 +1804,6 @@
         if (sigIdx < stepNames.length) {
           el.wizHallMsg.textContent = `Memberi sinyal ${sigIdx + 1}/6 (${stepNames[sigIdx]}) — durasi 1 detik...`;
           logConsole('INFO', `HALL Step ${sigIdx + 1}/6 (${stepNames[sigIdx]}) 1 dtk`);
-          // Rotasi halus ilustrasi motor saat sinyal Hall diberikan
           state.motorAngle = (state.motorAngle + 60) % 360;
           el.motorRotor.style.transform = `rotate(${state.motorAngle}deg)`;
         } else {
@@ -1141,11 +1819,36 @@
       state.wizStep = 3;
       hideAllWizPanels();
       el.wizStep3.classList.remove('hidden');
+      el.wizRpmBar.style.width = '0%';
       el.wizStageLabel.textContent = 'Tahap 3/4: RPM Max (Ramp Naik → 95% → Ramp Turun)';
-      logConsole('TX', 'CAL RPMMAX');
+      sendSerial('CAL RPMMAX');
+
+      clearInterval(state.wizTimer);
+      if (state.connected) {
+        const startMs = Date.now();
+        const totalMs = 11000; // 3s ramp up + 5s hold + 3s ramp down
+        state.wizTimer = setInterval(() => {
+          if (!state.wizActive || state.wizStep !== 3) return clearInterval(state.wizTimer);
+          const elMs = Date.now() - startMs;
+          const pct = Math.min(98, (elMs / totalMs) * 100);
+          el.wizRpmBar.style.width = `${pct.toFixed(0)}%`;
+          setMotorVisualMode(3);
+          if (elMs < 3000) {
+            el.wizRpmMsg.textContent = `Ramp Naik ke 95%... (Duty: ${state.live.duty.toFixed(1)}% | RPM: ${Math.round(state.live.act)})`;
+          } else if (elMs < 8000) {
+            el.wizRpmMsg.textContent = `Tahan 95% — mencatat RPM Max... (RPM: ${Math.round(state.live.act)})`;
+          } else if (elMs < 11500) {
+            el.wizRpmMsg.textContent = `Ramp Turun ke 0%... (Duty: ${state.live.duty.toFixed(1)}%)`;
+          } else if (elMs > 16000) {
+            clearInterval(state.wizTimer);
+            handleCalFail('RPMMAX', 'Timeout menunggu CAL_DONE:RPMMAX dari STM32.');
+          }
+        }, 120);
+        return;
+      }
+
       let t = 0;
       const total = 60; // 6s simulation
-      clearInterval(state.wizTimer);
       state.wizTimer = setInterval(() => {
         if (!state.wizActive) return;
         t++;
@@ -1181,8 +1884,9 @@
       state.wizStep = 4;
       hideAllWizPanels();
       el.wizStep4.classList.remove('hidden');
+      el.wizRevBar.style.width = '0%';
       el.wizStageLabel.textContent = 'Tahap 4/4: Uji Normal 5 dtk → Reverse 5 dtk';
-      logConsole('TX', 'CAL REVTEST');
+      sendSerial('CAL REVTEST');
 
       const phases = [
         { msg: 'Mode NORMAL 30% (amati putaran maju)', dir: 'FORWARD', duty: 30, rpmFactor: 0.30 },
@@ -1194,24 +1898,29 @@
 
       clearInterval(state.wizTimer);
       state.wizTimer = setInterval(() => {
-        if (!state.wizActive) {
+        if (!state.wizActive || state.wizStep !== 4) {
           clearInterval(state.wizTimer);
           return;
         }
         const elapsedMs = Date.now() - startMs;
+
+        if (state.connected) {
+          const pIdx = Math.min(phases.length - 1, Math.floor(elapsedMs / phaseDurMs));
+          const remSec = Math.max(0, Math.ceil((phaseDurMs - (elapsedMs % phaseDurMs)) / 1000));
+          el.wizRevBar.style.width = `${Math.min(98, (elapsedMs / totalMs) * 100)}%`;
+          el.wizRevMsg.textContent = elapsedMs < totalMs
+            ? `${phases[pIdx].msg} — ${remSec} dtk (Arah aktual: ${state.live.dir})`
+            : 'Menunggu konfirmasi CAL_DONE:REVTEST dari STM32...';
+          if (elapsedMs > totalMs + 5000) {
+            clearInterval(state.wizTimer);
+            handleCalFail('REVTEST', 'Timeout menunggu CAL_DONE:REVTEST dari STM32.');
+          }
+          return;
+        }
+
         if (elapsedMs >= totalMs) {
           clearInterval(state.wizTimer);
-          state.wizActive = false;
-          state.wizStep = 0;
-          el.wizRevBar.style.width = '100%';
-          el.btnAbort.classList.add('hidden');
-          el.btnConfigNow.classList.remove('bg-rose-600');
-          el.btnConfigNow.textContent = 'Config Now';
-          hideAllWizPanels();
-          el.wizStageLabel.textContent = 'Selesai — Semua 4 Tahap Berhasil!';
-          setMotorVisualMode(0);
-          logConsole('OK', 'CAL_DONE:REVTEST');
-          showToast('Motor Configuration 4 tahap selesai!', 'ok');
+          finishMotorWizard();
           return;
         }
 
@@ -1227,6 +1936,441 @@
         state.live.ref = state.live.act;
         updateLiveDisplays();
       }, 100);
+    }
+
+    function finishMotorWizard() {
+      clearInterval(state.wizTimer);
+      state.wizActive = false;
+      state.wizStep = 0;
+      el.wizRevBar.style.width = '100%';
+      el.btnAbort.classList.add('hidden');
+      el.btnConfigNow.classList.remove('bg-rose-600');
+      el.btnConfigNow.textContent = 'Config Now';
+      hideAllWizPanels();
+      el.wizStageLabel.textContent = 'Selesai — Semua 4 Tahap Berhasil! (Klik SAVE untuk simpan permanen)';
+      setMotorVisualMode(0);
+      logConsole('OK', 'Motor Configuration 4 tahap selesai.');
+      showToast('Motor Configuration 4 tahap selesai! Jangan lupa klik SAVE.', 'ok');
+    }
+
+    // =========================================================================
+    // WEB SERIAL API (TX/RX 2-ARAH & PARSER PROTOKOL STM32)
+    // =========================================================================
+    async function sendSerial(cmd) {
+      logConsole('TX', cmd);
+      if (!state.connected || !state.writer) return false;
+      try {
+        const data = new TextEncoder().encode(`${cmd}\r\n`);
+        await state.writer.write(data);
+        return true;
+      } catch (err) {
+        logConsole('ERR', `Gagal kirim "${cmd}": ${err.message}`);
+        showToast('Gagal mengirim perintah ke STM32', 'err');
+        return false;
+      }
+    }
+
+    function handleCalDone(key, valStr) {
+      if (key === 'VMIN' || key === 'VMAX') {
+        const val = parseFloat(valStr);
+        if (!isNaN(val)) finishThrottleCal(key, val);
+        return;
+      }
+
+      if (key === 'POLEPAIRS' && state.wizActive && state.wizStep === 1) {
+        clearInterval(state.wizTimer);
+        el.btnWizPoleAuto.disabled = false;
+        el.btnWizPoleManualOk.disabled = false;
+        el.btnWizPoleAuto.textContent = 'Mulai Deteksi Otomatis';
+        const p = parseInt(valStr, 10) || state.cfg.POLEPAIRS;
+        state.cfg.POLEPAIRS = p;
+        el.lblPoles.textContent = String(p);
+        el.wizPoleManual.value = String(p);
+        showToast(`Pair Poles terdeteksi: ${p}`, 'ok');
+        goStage2Hall();
+        return;
+      }
+
+      if (key === 'HALL' && state.wizActive && state.wizStep === 2) {
+        clearInterval(state.wizTimer);
+        el.lblHall.textContent = 'OK (6-Step)';
+        showToast('Kalibrasi Sensor Hall HA·HB·HC berhasil!', 'ok');
+        goStage3Rpm();
+        return;
+      }
+
+      if (key === 'RPMMAX' && state.wizActive && state.wizStep === 3) {
+        clearInterval(state.wizTimer);
+        const r = parseFloat(valStr) || state.cfg.MAXRPM;
+        state.cfg.MAXRPM = r;
+        el.lblMaxRpm.textContent = `${Math.round(r)}`;
+        el.wizRpmBar.style.width = '100%';
+        showToast(`RPM Max tercatat: ${Math.round(r)} RPM`, 'ok');
+        goStage4RevTest();
+        return;
+      }
+
+      if (key === 'REVTEST' && state.wizActive && state.wizStep === 4) {
+        finishMotorWizard();
+      }
+    }
+
+    function handleCalFail(key, reason) {
+      const msg = reason || 'Gagal';
+      logConsole('ERR', `CAL_FAIL:${key}=${msg}`);
+
+      if (key === 'VMIN' || key === 'VMAX') {
+        state.calActive = false;
+        state.calType = null;
+        el.btnAbort.classList.add('hidden');
+        resetThrottleAnim();
+        showToast(`Kalibrasi ${key} gagal: ${msg}`, 'err');
+        return;
+      }
+
+      // Penguncian ketat antar-tahap Motor Configuration saat terjadi error
+      if (key === 'POLEPAIRS' && state.wizActive && state.wizStep === 1) {
+        clearInterval(state.wizTimer);
+        el.btnWizPoleAuto.disabled = false;
+        el.btnWizPoleManualOk.disabled = false;
+        el.btnWizPoleAuto.textContent = 'Mulai Deteksi Otomatis';
+        el.wizPoleErr.textContent = `Gagal (${msg}). Konfigurasi dikunci di Tahap 1 dan tidak dapat lanjut ke Tahap 2 (Hall HA/HB/HC).`;
+        el.wizPoleErr.classList.remove('hidden');
+        el.wizStageLabel.textContent = 'Tahap 1 GAGAL — Perbaiki sebelum lanjut ke Hall';
+        showToast('Tahap 1 gagal! Tidak dapat lanjut ke Tahap 2.', 'err');
+        return;
+      }
+
+      if (key === 'HALL' && state.wizActive && state.wizStep === 2) {
+        clearInterval(state.wizTimer);
+        el.lblHall.textContent = 'FAIL';
+        el.wizHallMsg.textContent = `Kalibrasi Hall (HA·HB·HC) gagal (${msg}). Konfigurasi dihentikan di tahap ini dan tidak dapat lanjut ke Tahap 3 (RPM Max) sebelum berhasil.`;
+        el.wizHallRetryBox.classList.remove('hidden');
+        el.wizHallDuty.value = String(Math.min(30, (parseInt(el.wizHallDuty.value, 10) || 18) + 3));
+        el.wizStageLabel.textContent = 'Tahap 2 GAGAL — Naikkan Duty Uji lalu Coba Ulang';
+        showToast('Tahap 2 (Hall) gagal! Tidak dapat lanjut ke Tahap 3.', 'err');
+        return;
+      }
+
+      if ((key === 'RPMMAX' || key === 'REVTEST') && state.wizActive) {
+        clearInterval(state.wizTimer);
+        state.wizActive = false;
+        state.wizStep = 0;
+        el.btnAbort.classList.add('hidden');
+        el.btnConfigNow.classList.remove('bg-rose-600');
+        el.btnConfigNow.textContent = 'Config Now';
+        el.wizStageLabel.textContent = `Tahap ${key} GAGAL (${msg}) — Dihentikan`;
+        setMotorVisualMode(0);
+        showToast(`Tahap ${key} gagal: ${msg}`, 'err');
+      }
+    }
+
+    function parseSerialLine(rawLine) {
+      const line = rawLine.trim();
+      if (!line) return;
+
+      // 1. Telemetri 10 Hz dari direct_tb():
+      // Duty:38.4% | ErrPID:1.2% | Ref:1200.0 RPM | Act:1185.6 RPM | Dir:FORWARD | V:1.650V [| H:101 | P:001010 | CCR:1572]
+      if (line.startsWith('Duty:')) {
+        const mDuty = line.match(/Duty:([-\d.]+)%/);
+        const mErr  = line.match(/ErrPID:([-\d.]+)%/);
+        const mRef  = line.match(/Ref:([-\d.]+)\s*RPM/);
+        const mAct  = line.match(/Act:([-\d.]+)\s*RPM/);
+        const mDir  = line.match(/Dir:(STOP|FORWARD|REVERSE)/);
+        const mVolt = line.match(/V:([-\d.]+)V/);
+        const mHall = line.match(/H:([01]{3})/);
+        const mPat  = line.match(/P:([01]{6})/);
+        const mCcr  = line.match(/CCR:(\d+)/);
+
+        if (mDuty) state.live.duty = parseFloat(mDuty[1]) || 0;
+        if (mErr)  state.live.err  = parseFloat(mErr[1])  || 0;
+        if (mRef)  state.live.ref  = parseFloat(mRef[1])  || 0;
+        if (mAct)  state.live.act  = parseFloat(mAct[1])  || 0;
+        if (mDir)  state.live.dir  = mDir[1];
+        if (mVolt) state.live.volt = parseFloat(mVolt[1]) || 0;
+
+        if (mHall) {
+          state.tb.hall = parseInt(mHall[1], 2);
+          state.tb.hasExplicitHall = false;
+        }
+        if (mPat) {
+          state.tb.pwmBits = mPat[1].split('').map((b) => (b === '1' ? 1 : 0));
+          state.tb.hasExplicitPwm = true;
+        } else {
+          state.tb.hasExplicitPwm = false;
+        }
+        if (mCcr) {
+          state.tb.ccr = parseInt(mCcr[1], 10) || 0;
+        }
+        updateLiveDisplays();
+        return;
+      }
+
+      // 1b. Dukungan output hall_read_tb() ("Hall: 101 (5) | HA:1 HB:0 HC:1")
+      if (line.startsWith('Hall:')) {
+        const mH = line.match(/Hall:\s*([01]{3})/);
+        if (mH) {
+          state.tb.hall = parseInt(mH[1], 2);
+          state.tb.hasExplicitHall = false;
+          updateTestbenchDisplays();
+        }
+        return;
+      }
+
+      // 1c. Dukungan output khusus TB ("TB HA=3.30 HB=0.00 HC=3.30 VPB0=1.650 CCR=1572 P=001010")
+      if (line.startsWith('TB ')) {
+        const mHA = line.match(/HA=([\d.]+)/);
+        const mHB = line.match(/HB=([\d.]+)/);
+        const mHC = line.match(/HC=([\d.]+)/);
+        const mV  = line.match(/VPB0=([\d.]+)/);
+        const mC  = line.match(/CCR=(\d+)/);
+        const mP  = line.match(/P=([01]{6})/);
+        if (mHA && mHB && mHC) {
+          state.tb.haV = parseFloat(mHA[1]) || 0;
+          state.tb.hbV = parseFloat(mHB[1]) || 0;
+          state.tb.hcV = parseFloat(mHC[1]) || 0;
+          state.tb.hall = ((state.tb.haV >= 1.65 ? 1 : 0) << 2) | ((state.tb.hbV >= 1.65 ? 1 : 0) << 1) | (state.tb.hcV >= 1.65 ? 1 : 0);
+          state.tb.hasExplicitHall = true;
+        }
+        if (mV) state.live.volt = parseFloat(mV[1]) || 0;
+        if (mC) {
+          state.tb.ccr = parseInt(mC[1], 10) || 0;
+          state.live.duty = (state.tb.ccr / 4095) * 100;
+        }
+        if (mP) {
+          state.tb.pwmBits = mP[1].split('').map((b) => (b === '1' ? 1 : 0));
+          state.tb.hasExplicitPwm = true;
+        }
+        updateLiveDisplays();
+        return;
+      }
+
+      // 2. Baris konfigurasi dari gasvol_send_cfg():
+      if (line.startsWith('CFG ')) {
+        logConsole('OK', line);
+        const pairs = line.slice(4).split(/\s+/);
+        pairs.forEach((pair) => {
+          const [k, v] = pair.split('=');
+          if (!k || v === undefined) return;
+          const num = parseFloat(v);
+          if (isNaN(num)) return;
+          state.cfg[k] = num;
+        });
+        if (el.inKP) el.inKP.value = Number(state.cfg.KP).toFixed(3);
+        if (el.inKI) el.inKI.value = Number(state.cfg.KI).toFixed(3);
+        if (el.inKD) el.inKD.value = Number(state.cfg.KD).toFixed(4);
+        if (el.lblVmin) el.lblVmin.textContent = `${Number(state.cfg.VMIN).toFixed(3)} V`;
+        if (el.lblVmax) el.lblVmax.textContent = `${Number(state.cfg.VMAX).toFixed(3)} V`;
+        if (el.lblPoles) el.lblPoles.textContent = String(Math.round(state.cfg.POLEPAIRS || 4));
+        if (el.wizPoleManual) el.wizPoleManual.value = String(Math.round(state.cfg.POLEPAIRS || 4));
+        if (el.lblMaxRpm) el.lblMaxRpm.textContent = String(Math.round(state.cfg.MAXRPM || 3000));
+        if (el.wizHallDuty && state.cfg.HALLDUTY) el.wizHallDuty.value = String(Math.round(state.cfg.HALLDUTY));
+        el.cfgStatus.textContent = 'Tersinkron dengan STM32';
+        showToast('Parameter STM32 berhasil dimuat', 'ok');
+        return;
+      }
+
+      // 3. Progres sinyal Hall (HALL_STEP:1/6 -> HA:1 HB:0 HC:1 (5))
+      if (line.startsWith('HALL_STEP:')) {
+        logConsole('RX', line);
+        el.wizHallMsg.textContent = line;
+        state.motorAngle = (state.motorAngle + 60) % 360;
+        el.motorRotor.style.transform = `rotate(${state.motorAngle}deg)`;
+        return;
+      }
+
+      // 4. Balasan CAL_DONE / CAL_FAIL / CAL_ABORTED / OK / ERR
+      if (line.startsWith('CAL_DONE:')) {
+        logConsole('OK', line);
+        const body = line.slice(9);
+        const [k, v] = body.split('=');
+        handleCalDone(k, v);
+        return;
+      }
+
+      if (line.startsWith('CAL_FAIL:')) {
+        const body = line.slice(9);
+        const [k, reason] = body.split('=');
+        handleCalFail(k, reason);
+        return;
+      }
+
+      if (line === 'CAL_ABORTED') {
+        logConsole('ERR', line);
+        if (state.calActive || state.wizActive) abortAll(true);
+        return;
+      }
+
+      if (line.startsWith('OK:')) {
+        logConsole('OK', line);
+        if (line === 'OK:SAVED') {
+          el.cfgStatus.textContent = 'Tersimpan di Flash Sector 7';
+          showToast('Konfigurasi tersimpan permanen di Flash!', 'ok');
+        } else if (line === 'OK:DEFAULT') {
+          el.cfgStatus.textContent = 'Default Dimuat';
+          showToast('Parameter dikembalikan ke nilai default', 'warn');
+        }
+        return;
+      }
+
+      if (line.startsWith('ERR:')) {
+        logConsole('ERR', line);
+        showToast(`STM32: ${line}`, 'err');
+        return;
+      }
+
+      logConsole('RX', line);
+    }
+
+    async function readSerialLoop() {
+      const decoder = new TextDecoder();
+      state.readLoopActive = true;
+      state.rxBuffer = '';
+      try {
+        while (state.port && state.port.readable && state.readLoopActive) {
+          state.reader = state.port.readable.getReader();
+          try {
+            while (state.readLoopActive) {
+              const { value, done } = await state.reader.read();
+              if (done) break;
+              if (value) {
+                state.rxBuffer += decoder.decode(value, { stream: true });
+                const lines = state.rxBuffer.split(/\r?\n/);
+                state.rxBuffer = lines.pop() || '';
+                for (const ln of lines) {
+                  parseSerialLine(ln);
+                }
+              }
+            }
+          } finally {
+            state.reader.releaseLock();
+            state.reader = null;
+          }
+        }
+      } catch (err) {
+        if (state.connected) {
+          logConsole('ERR', `Koneksi serial terputus: ${err.message}`);
+          await disconnectSerial();
+        }
+      }
+    }
+
+    async function disconnectSerial() {
+      state.readLoopActive = false;
+      try {
+        if (state.reader) await state.reader.cancel();
+      } catch (_) {}
+      try {
+        if (state.writer) {
+          state.writer.releaseLock();
+          state.writer = null;
+        }
+      } catch (_) {}
+      try {
+        if (state.port) {
+          await state.port.close();
+          state.port = null;
+        }
+      } catch (_) {}
+      state.connected = false;
+      updateConnUi();
+      logConsole('INFO', 'Koneksi USB-TTL diputuskan.');
+      showToast('Koneksi USB-TTL diputuskan', 'info');
+    }
+
+    // =========================================================================
+    // AUTO RECORDING (1 DETIK) & EXPORT (.XLSX & .SVG)
+    // =========================================================================
+    function downloadRecordingXlsx(ts) {
+      if (!state.recRows.length) return showToast('Belum ada data rekaman', 'warn');
+      if (typeof XLSX !== 'undefined') {
+        const wb = XLSX.utils.book_new();
+        const wsData = XLSX.utils.json_to_sheet(state.recRows);
+        XLSX.utils.book_append_sheet(wb, wsData, 'Data Rekaman');
+
+        const maxAct = Math.max(...state.recRows.map((r) => Number(r['Actual RPM']) || 0));
+        const maxDuty = Math.max(...state.recRows.map((r) => Number(r['Duty PWM (%)']) || 0));
+        const wsSum = XLSX.utils.json_to_sheet([
+          { Parameter: 'Total Sampel (1 dtk)', Nilai: state.recRows.length },
+          { Parameter: 'RPM Aktual Maks', Nilai: maxAct.toFixed(1) },
+          { Parameter: 'Duty PWM Maks (%)', Nilai: maxDuty.toFixed(1) },
+          { Parameter: 'Kp / Ki / Kd', Nilai: `${state.cfg.KP} / ${state.cfg.KI} / ${state.cfg.KD}` },
+          { Parameter: 'Throttle Vmin / Vmax (V)', Nilai: `${state.cfg.VMIN} / ${state.cfg.VMAX}` }
+        ]);
+        XLSX.utils.book_append_sheet(wb, wsSum, 'Ringkasan');
+        XLSX.writeFile(wb, `gasvol_log_${ts}.xlsx`);
+        showToast(`Data rekaman disimpan: gasvol_log_${ts}.xlsx`, 'ok');
+      } else {
+        const headers = Object.keys(state.recRows[0]);
+        const csv = [headers.join(','), ...state.recRows.map((r) => headers.map((h) => r[h]).join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `gasvol_log_${ts}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+    }
+
+    function downloadChartSvg(ts) {
+      const svgEl = $('mainChart');
+      if (!svgEl) return;
+      const serializer = new XMLSerializer();
+      const svgStr = serializer.serializeToString(svgEl);
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `gasvol_chart_${ts}.svg`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function toggleRecording() {
+      if (!state.recording) {
+        state.recording = true;
+        state.recRows = [];
+        state.recChartPoints = [];
+        el.recBadge.classList.remove('hidden');
+        el.recBadge.textContent = 'REC 0';
+        el.btnRecToggle.textContent = 'Stop Rekam';
+        el.btnRecToggle.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition';
+        showToast('Perekaman otomatis (1 detik) dimulai', 'ok');
+
+        const captureSample = () => {
+          const now = new Date().toLocaleTimeString('id-ID', { hour12: false });
+          const { ref, act, err, duty, dir, volt } = state.live;
+          state.recRows.push({
+            Waktu: now,
+            'Reference RPM': Number(ref.toFixed(1)),
+            'Actual RPM': Number(act.toFixed(1)),
+            'PID Error (%)': Number(err.toFixed(1)),
+            'Duty PWM (%)': Number(duty.toFixed(1)),
+            Arah: dir,
+            'Throttle (V)': Number(volt.toFixed(3))
+          });
+          state.recChartPoints.push({ ref, act, duty });
+          el.recBadge.textContent = `REC ${state.recRows.length}`;
+        };
+
+        captureSample();
+        state.recTimer = setInterval(captureSample, 1000);
+      } else {
+        clearInterval(state.recTimer);
+        state.recTimer = null;
+        state.recording = false;
+        el.recBadge.classList.add('hidden');
+        el.btnRecToggle.textContent = 'Mulai Rekam';
+        el.btnRecToggle.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition';
+
+        if (state.recChartPoints.length >= 2) {
+          renderChart(state.recChartPoints);
+        }
+        const ts = Date.now();
+        if (state.recRows.length > 0) {
+          downloadRecordingXlsx(ts);
+          downloadChartSvg(ts);
+        }
+      }
     }
 
     // =========================================================================
@@ -1301,6 +2445,9 @@
         logConsole('OK', 'Mode Simulasi dihentikan.');
         showToast('Mode Simulasi dihentikan', 'info');
       } else {
+        if (state.connected) {
+          disconnectSerial();
+        }
         state.simMode = true;
         setSimDir('STOP');
         updateConnUi();
@@ -1331,6 +2478,14 @@
             state.live.duty = Math.min(95, Math.max(0, pct * 95 + (diff / Math.max(500, state.cfg.MAXRPM)) * 20));
             state.live.err = state.live.ref > 10 ? ((diff / state.live.ref) * 100) : 0;
           }
+
+          // Perbarui state Hall simulasi mengikuti rotasi motor (kecuali dikunci di Testbench)
+          if (state.tb.lockStep === 0 && state.live.act > 5) {
+            const sectorIdx = Math.floor(((state.motorAngle % 360) + 360) % 360 / 60) % 6;
+            state.tb.hall = HALL_SEQ[sectorIdx];
+            state.tb.hasExplicitHall = false;
+            state.tb.hasExplicitPwm = false;
+          }
           updateLiveDisplays();
         }, 100);
       }
@@ -1341,24 +2496,41 @@
     // =========================================================================
     el.btnModeDashboard.addEventListener('click', () => switchMode('dashboard'));
     el.btnModeSettings.addEventListener('click', () => switchMode('settings'));
+    el.btnModeTestbench.addEventListener('click', () => switchMode('testbench'));
     el.btnSimToggle.addEventListener('click', toggleSimulator);
-    el.btnAbort.addEventListener('click', abortAll);
+    el.btnRecToggle.addEventListener('click', toggleRecording);
+    el.btnAbort.addEventListener('click', () => abortAll(false));
     el.btnClearLog.addEventListener('click', () => el.consoleLog.innerHTML = '');
+
+    // Tombol Kunci Pola P1..P6 di Testbench (untuk inspeksi 6 pola di Mode Simulasi)
+    document.querySelectorAll('.tb-lock-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const step = parseInt(btn.getAttribute('data-tb-lock'), 10) || 0;
+        state.tb.lockStep = step;
+        document.querySelectorAll('.tb-lock-btn').forEach((b) => {
+          const isSel = parseInt(b.getAttribute('data-tb-lock'), 10) === step;
+          b.className = isSel
+            ? 'tb-lock-btn px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 text-white'
+            : 'tb-lock-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700';
+        });
+        updateTestbenchDisplays();
+      });
+    });
 
     el.btnCfgGet.addEventListener('click', () => {
       if (!isCtrlReady('membaca konfigurasi (GET)')) return;
-      logConsole('TX', 'GET');
+      sendSerial('GET');
       showToast('Membaca konfigurasi dari controller...', 'info');
     });
     el.btnCfgSave.addEventListener('click', () => {
       if (!isCtrlReady('menyimpan ke Flash (SAVE)')) return;
-      logConsole('TX', 'SAVE');
+      sendSerial('SAVE');
       showToast('Menyimpan konfigurasi ke Flash...', 'ok');
     });
     el.btnCfgDefault.addEventListener('click', () => {
       if (!isCtrlReady('mengembalikan default')) return;
-      logConsole('TX', 'DEFAULT');
-      showToast('Parameter dikembalikan ke nilai default', 'warn');
+      sendSerial('DEFAULT');
+      showToast('Mengembalikan parameter default...', 'warn');
     });
     el.simDirStop.addEventListener('click', () => setSimDir('STOP'));
     el.simDirFwd.addEventListener('click', () => setSimDir('FORWARD'));
@@ -1404,8 +2576,8 @@
         if (!input) return;
         const val = parseFloat(input.value) || 0;
         state.cfg[key] = val;
-        logConsole('TX', `SET ${key} ${val}`);
-        showToast(`${key} diperbarui ke ${val}`, 'ok');
+        sendSerial(`SET ${key} ${val}`);
+        showToast(`${key} dikirim: ${val}`, 'ok');
       });
     });
 
@@ -1427,7 +2599,7 @@
       el.wizPoleErr.classList.add('hidden');
       state.cfg.POLEPAIRS = val;
       el.lblPoles.textContent = String(val);
-      logConsole('TX', `SET POLEPAIRS ${val}`);
+      sendSerial(`SET POLEPAIRS ${val}`);
       logConsole('OK', `Pair Poles disimpan: ${val}`);
       goStage2Hall();
     });
@@ -1437,7 +2609,7 @@
       el.wizPoleErr.classList.add('hidden');
       el.btnWizPoleAuto.disabled = true;
       el.btnWizPoleManualOk.disabled = true;
-      logConsole('TX', 'CAL POLEPAIRS');
+      sendSerial('CAL POLEPAIRS');
       const startMs = Date.now();
       clearInterval(state.wizTimer);
       state.wizTimer = setInterval(() => {
@@ -1449,14 +2621,21 @@
         }
         const elapsed = (Date.now() - startMs) / 1000;
         const rem = Math.max(0, Math.ceil(10 - elapsed));
-        el.wizStageLabel.textContent = `Tahap 1/4: Putar poros 1 putaran... (${rem} dtk)`;
-        el.btnWizPoleAuto.textContent = `Mendeteksi... ${rem} dtk`;
-        if (elapsed >= 10) {
+        if (elapsed < 10) {
+          el.wizStageLabel.textContent = `Tahap 1/4: Putar poros 1 putaran... (${rem} dtk)`;
+          el.btnWizPoleAuto.textContent = `Mendeteksi... ${rem} dtk`;
+        } else if (state.connected) {
+          el.wizStageLabel.textContent = 'Menunggu hasil Pair Poles dari STM32...';
+          if (elapsed > 14) {
+            clearInterval(state.wizTimer);
+            handleCalFail('POLEPAIRS', 'Timeout menunggu CAL_DONE:POLEPAIRS dari STM32.');
+          }
+        } else {
           clearInterval(state.wizTimer);
           el.btnWizPoleAuto.disabled = false;
           el.btnWizPoleManualOk.disabled = false;
           el.btnWizPoleAuto.textContent = 'Mulai Deteksi Otomatis';
-          const estPoles = Math.max(1, parseInt(el.wizPoleManual.value, 10) || state.cfg.POLEPAIRS || 7);
+          const estPoles = Math.max(1, parseInt(el.wizPoleManual.value, 10) || state.cfg.POLEPAIRS || 4);
           state.cfg.POLEPAIRS = estPoles;
           el.lblPoles.textContent = String(estPoles);
           logConsole('OK', `CAL_DONE:POLEPAIRS=${estPoles}`);
@@ -1469,28 +2648,38 @@
     el.btnWizHallRetry.addEventListener('click', () => {
       if (!isCtrlReady('mengulang kalibrasi Hall')) return;
       const duty = Math.min(30, Math.max(5, parseInt(el.wizHallDuty.value, 10) || 18));
-      logConsole('TX', `SET HALLDUTY ${duty}`);
-      goStage2Hall();
+      sendSerial(`SET HALLDUTY ${duty}`);
+      setTimeout(() => goStage2Hall(), 150);
     });
 
     el.btnConnect.addEventListener('click', async () => {
+      if (state.connected) {
+        await disconnectSerial();
+        return;
+      }
       if (!('serial' in navigator)) {
         return showToast('Web Serial tidak didukung di browser ini. Gunakan Chrome/Edge atau Mode Simulasi.', 'warn');
       }
       try {
+        if (state.simMode) toggleSimulator();
         const port = await navigator.serial.requestPort();
         await port.open({ baudRate: 115200 });
         state.port = port;
+        state.writer = port.writable.getWriter();
         state.connected = true;
         updateConnUi();
         logConsole('OK', 'USB-TTL terhubung @ 115200 bps');
+        showToast('Terhubung ke STM32F411 @ 115200 bps', 'ok');
+        readSerialLoop();
+        setTimeout(() => sendSerial('GET'), 250);
       } catch (err) {
-        showToast('Koneksi dibatalkan', 'info');
+        showToast('Koneksi USB-TTL dibatalkan / gagal', 'warn');
+        logConsole('ERR', `Connect gagal: ${err.message}`);
       }
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && (state.calActive || state.wizActive)) abortAll();
+      if (e.key === 'Escape' && (state.calActive || state.wizActive)) abortAll(false);
     });
 
     // Init
