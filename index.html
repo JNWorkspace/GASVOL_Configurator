@@ -696,28 +696,46 @@
             <div id="wizHallBar" class="h-full bg-sky-400 transition-all duration-150" style="width: 0%;"></div>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-            <div id="wizHallSimOpt" class="hidden flex items-center gap-2 text-[11px] text-slate-400">
-              <input id="chkSimHallMismatch" type="checkbox" class="accent-amber-500 rounded cursor-pointer"/>
-              <label for="chkSimHallMismatch" class="cursor-pointer">Simulasikan pola awal tidak sesuai (uji alih otomatis ke Fase 2B)</label>
-            </div>
-            <button id="btnWizHallForceScan" class="hidden px-2.5 py-1 rounded-lg bg-amber-600/20 hover:bg-amber-600/35 border border-amber-500/40 text-amber-300 text-[11px] font-bold">
+            <button id="btnWizHallForceScan" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-amber-300 transition">
               Lewati Cek &rarr; Scan Pola Baru
             </button>
+            <label id="wizHallSimOpt" class="hidden inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer select-none">
+              <input id="chkSimHallMismatch" type="checkbox" class="accent-amber-500 rounded"/>
+              Simulasikan pola awal tidak sesuai
+            </label>
           </div>
-          <div id="wizHallRetryBox" class="hidden flex flex-wrap items-center gap-2 pt-1">
-            <span class="text-xs text-slate-300">Ubah Duty Uji (5–30%):</span>
-            <input id="wizHallDuty" type="number" min="5" max="30" value="18" class="w-16 rounded-lg bg-slate-950 border border-slate-600 px-2 py-1 mono text-xs text-white"/>
-            <button id="btnWizHallRetry" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Coba Ulang Scan Hall</button>
+          <div id="wizHallRetryBox" class="hidden rounded-lg bg-rose-950/40 border border-rose-500/40 p-2.5 space-y-2">
+            <p class="text-xs font-semibold text-rose-300">Kalibrasi Hall (HA/HB/HC) gagal! Naikkan sedikit duty uji (5&ndash;30%) atau periksa kabel sensor Hall sebelum mengulang.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-[11px] text-slate-300 mono">Hall Duty (%):</label>
+              <input id="wizHallDuty" type="number" min="5" max="30" value="18" class="w-20 rounded-lg bg-slate-900 border border-slate-600 px-2 py-1 text-center mono text-xs text-white"/>
+              <button id="btnWizHallRetry" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">Coba Ulang Scan Hall</button>
+            </div>
           </div>
         </div>
 
-        <!-- Stage 3 Panel: RPM Max (Ramp Up -> Hold 95% -> Ramp Down) -->
-        <div id="wizStep3" class="hidden rounded-xl bg-slate-900/90 border border-amber-500/40 p-3 space-y-2">
-          <div class="text-xs font-bold text-amber-300">Tahap 3 — Kalibrasi RPM Max</div>
-          <p id="wizRpmMsg" class="text-xs text-slate-300">Ramp naik &rarr; tahan di 95% &rarr; ramp turun...</p>
-          <div class="h-2.5 w-full rounded-full bg-slate-950 overflow-hidden border border-slate-700">
-            <div id="wizRpmBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%;"></div>
+        <!-- Stage 3 Panel: RPM Max (Manual / Otomatis) -->
+        <div id="wizStep3" class="hidden rounded-xl bg-slate-900/90 border border-amber-500/40 p-3 space-y-3">
+          <div class="text-xs font-bold text-amber-300">Tahap 3 — Kecepatan Maksimum (RPM Max)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-lg bg-slate-950 border border-slate-700 p-3 space-y-2">
+              <div class="text-xs font-bold text-white">Isi Manual (RPM)</div>
+              <input id="wizRpmManual" type="number" min="100" max="20000" step="10" value="3000" class="w-full rounded-lg bg-slate-900 border border-slate-600 px-3 py-1.5 mono text-sm text-white"/>
+              <button id="btnWizRpmManualOk" class="w-full py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white">Simpan &amp; Lanjut ke Uji Arah</button>
+            </div>
+            <div class="rounded-lg bg-slate-950 border border-slate-700 p-3 space-y-2">
+              <div class="text-xs font-bold text-white">Otomatis (Ramp 0%&rarr;95%&rarr;0%)</div>
+              <p class="text-[11px] text-slate-400">Putar motor open-loop hingga 95% untuk mencatat RPM puncak otomatis.</p>
+              <button id="btnWizRpmAuto" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">Mulai Deteksi Otomatis</button>
+            </div>
           </div>
+          <div id="wizRpmProgressWrap" class="hidden space-y-1.5 pt-1">
+            <p id="wizRpmMsg" class="text-xs text-slate-300">Ramp naik &rarr; tahan di 95% &rarr; ramp turun...</p>
+            <div class="h-2.5 w-full rounded-full bg-slate-950 overflow-hidden border border-slate-700">
+              <div id="wizRpmBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div id="wizRpmErr" class="hidden text-xs font-semibold text-rose-300 bg-rose-950/40 border border-rose-500/40 rounded-lg p-2"></div>
         </div>
 
         <!-- Stage 4 Panel: Reverse - Stop - Normal (30%) -->
@@ -1113,6 +1131,7 @@
       wizStep: 0,
       wizTimer: null,
       wizSubTimer: null,
+      wizRpmAutoRunning: false,
       hallSubPhase: 'IDLE', // IDLE | CHECK | STOPPING | SCAN
       hallProbeAborting: false,
       hallProbePeakRpm: 0,
@@ -1180,7 +1199,9 @@
       wizHallSimOpt: $('wizHallSimOpt'), chkSimHallMismatch: $('chkSimHallMismatch'),
       wizHallRetryBox: $('wizHallRetryBox'),
       wizHallDuty: $('wizHallDuty'), btnWizHallRetry: $('btnWizHallRetry'),
-      wizStep3: $('wizStep3'), wizRpmMsg: $('wizRpmMsg'), wizRpmBar: $('wizRpmBar'),
+      wizStep3: $('wizStep3'), wizRpmManual: $('wizRpmManual'), btnWizRpmManualOk: $('btnWizRpmManualOk'),
+      btnWizRpmAuto: $('btnWizRpmAuto'), wizRpmProgressWrap: $('wizRpmProgressWrap'),
+      wizRpmMsg: $('wizRpmMsg'), wizRpmBar: $('wizRpmBar'), wizRpmErr: $('wizRpmErr'),
       wizStep4: $('wizStep4'), wizRevMsg: $('wizRevMsg'), wizRevBar: $('wizRevBar'),
       consoleLog: $('consoleLog'), btnClearLog: $('btnClearLog'),
       // Testbench elements
@@ -1777,6 +1798,7 @@
       state.calType = null;
       state.wizActive = false;
       state.wizStep = 0;
+      state.wizRpmAutoRunning = false;
       state.hallSubPhase = 'IDLE';
       state.hallProbeAborting = false;
       el.btnAbort.classList.add('hidden');
@@ -1784,6 +1806,13 @@
       el.btnWizPoleAuto.disabled = false;
       el.btnWizPoleManualOk.disabled = false;
       el.btnWizPoleAuto.textContent = 'Mulai Deteksi Otomatis';
+      if (el.btnWizRpmAuto) {
+        el.btnWizRpmAuto.disabled = false;
+        el.btnWizRpmAuto.textContent = 'Mulai Deteksi Otomatis';
+      }
+      if (el.btnWizRpmManualOk) el.btnWizRpmManualOk.disabled = false;
+      if (el.wizRpmProgressWrap) el.wizRpmProgressWrap.classList.add('hidden');
+      if (el.wizRpmErr) el.wizRpmErr.classList.add('hidden');
       el.btnConfigNow.classList.remove('bg-rose-600');
       el.btnConfigNow.textContent = 'Config Now';
       hideAllWizPanels();
@@ -1805,7 +1834,7 @@
       clearTimeout(state.wizSubTimer);
       hideAllWizPanels();
       el.wizStep2.classList.remove('hidden');
-      el.wizHallRetryBox.classList.add('hidden');
+      if (el.wizHallRetryBox) el.wizHallRetryBox.classList.add('hidden');
       if (el.btnWizHallForceScan) el.btnWizHallForceScan.classList.remove('hidden');
       if (el.wizHallBar) {
         el.wizHallBar.style.width = '0%';
@@ -1961,7 +1990,7 @@
       state.wizStep = 2;
       state.hallSubPhase = 'SCAN';
       state.hallProbeAborting = false;
-      el.wizHallRetryBox.classList.add('hidden');
+      if (el.wizHallRetryBox) el.wizHallRetryBox.classList.add('hidden');
       if (el.btnWizHallForceScan) el.btnWizHallForceScan.classList.add('hidden');
       if (el.wizHallBar) {
         el.wizHallBar.style.width = '0%';
@@ -2026,11 +2055,35 @@
     }
 
     function goStage3Rpm() {
+      clearInterval(state.wizTimer);
+      clearTimeout(state.wizSubTimer);
       state.wizStep = 3;
+      state.wizRpmAutoRunning = false;
       hideAllWizPanels();
       el.wizStep3.classList.remove('hidden');
+      el.wizRpmManual.value = String(Math.round(state.cfg.MAXRPM || 3000));
+      el.btnWizRpmManualOk.disabled = false;
+      el.btnWizRpmAuto.disabled = false;
+      el.btnWizRpmAuto.textContent = 'Mulai Deteksi Otomatis';
+      el.wizRpmProgressWrap.classList.add('hidden');
+      el.wizRpmErr.classList.add('hidden');
       el.wizRpmBar.style.width = '0%';
-      el.wizStageLabel.textContent = 'Tahap 3/4: RPM Max (Ramp Naik → 95% → Ramp Turun)';
+      el.wizStageLabel.textContent = 'Tahap 3/4: Kecepatan Maksimum (Manual / Otomatis)';
+      setMotorVisualMode(3);
+    }
+
+    function runStage3RpmAuto() {
+      if (!isCtrlReady('mendeteksi RPM Max otomatis')) return;
+      if (!state.wizActive || state.wizStep !== 3 || state.wizRpmAutoRunning) return;
+
+      state.wizRpmAutoRunning = true;
+      el.wizRpmErr.classList.add('hidden');
+      el.wizRpmProgressWrap.classList.remove('hidden');
+      el.btnWizRpmManualOk.disabled = true;
+      el.btnWizRpmAuto.disabled = true;
+      el.btnWizRpmAuto.textContent = 'Mendeteksi RPM Max...';
+      el.wizRpmBar.style.width = '0%';
+      el.wizStageLabel.textContent = 'Tahap 3/4: RPM Max Otomatis (Ramp Naik → 95% → Ramp Turun)';
       sendSerial('CAL RPMMAX');
 
       clearInterval(state.wizTimer);
@@ -2038,7 +2091,7 @@
         const startMs = Date.now();
         const totalMs = 11000; // 3s ramp up + 5s hold + 3s ramp down
         state.wizTimer = setInterval(() => {
-          if (!state.wizActive || state.wizStep !== 3) return clearInterval(state.wizTimer);
+          if (!state.wizActive || state.wizStep !== 3 || !state.wizRpmAutoRunning) return clearInterval(state.wizTimer);
           const elMs = Date.now() - startMs;
           const pct = Math.min(98, (elMs / totalMs) * 100);
           el.wizRpmBar.style.width = `${pct.toFixed(0)}%`;
@@ -2060,7 +2113,7 @@
       let t = 0;
       const total = 60; // 6s simulation
       state.wizTimer = setInterval(() => {
-        if (!state.wizActive) return;
+        if (!state.wizActive || !state.wizRpmAutoRunning) return clearInterval(state.wizTimer);
         t++;
         let duty = 0;
         if (t <= 20) {
@@ -2083,7 +2136,12 @@
 
         if (t >= total) {
           clearInterval(state.wizTimer);
+          state.wizRpmAutoRunning = false;
+          el.btnWizRpmManualOk.disabled = false;
+          el.btnWizRpmAuto.disabled = false;
+          el.btnWizRpmAuto.textContent = 'Mulai Deteksi Otomatis';
           el.lblMaxRpm.textContent = `${Math.round(state.cfg.MAXRPM)}`;
+          el.wizRpmManual.value = `${Math.round(state.cfg.MAXRPM)}`;
           logConsole('OK', `CAL_DONE:RPMMAX=${state.cfg.MAXRPM}`);
           goStage4RevTest();
         }
@@ -2227,9 +2285,14 @@
 
       if (key === 'RPMMAX' && state.wizActive && state.wizStep === 3) {
         clearInterval(state.wizTimer);
+        state.wizRpmAutoRunning = false;
+        el.btnWizRpmManualOk.disabled = false;
+        el.btnWizRpmAuto.disabled = false;
+        el.btnWizRpmAuto.textContent = 'Mulai Deteksi Otomatis';
         const r = parseFloat(valStr) || state.cfg.MAXRPM;
         state.cfg.MAXRPM = r;
         el.lblMaxRpm.textContent = `${Math.round(r)}`;
+        el.wizRpmManual.value = `${Math.round(r)}`;
         el.wizRpmBar.style.width = '100%';
         showToast(`RPM Max tercatat: ${Math.round(r)} RPM`, 'ok');
         goStage4RevTest();
@@ -2271,16 +2334,29 @@
         clearInterval(state.wizTimer);
         clearTimeout(state.wizSubTimer);
         state.hallSubPhase = 'IDLE';
-        el.lblHall.textContent = 'FAIL';
-        el.wizHallMsg.textContent = `Kalibrasi Hall (HA·HB·HC) gagal (${msg}). Konfigurasi dihentikan di tahap ini dan tidak dapat lanjut ke Tahap 3 (RPM Max) sebelum berhasil.`;
-        el.wizHallRetryBox.classList.remove('hidden');
-        el.wizHallDuty.value = String(Math.min(30, (parseInt(el.wizHallDuty.value, 10) || 18) + 3));
-        el.wizStageLabel.textContent = 'Tahap 2 GAGAL — Naikkan Duty Uji lalu Coba Ulang';
-        showToast('Tahap 2 (Hall) gagal! Tidak dapat lanjut ke Tahap 3.', 'err');
+        el.lblHall.textContent = 'GAGAL';
+        el.wizHallMsg.textContent = `Gagal (${msg}). Konfigurasi dikunci di Tahap 2 (Hall HA·HB·HC).`;
+        if (el.wizHallBar) el.wizHallBar.className = 'h-full bg-rose-500 transition-all duration-150';
+        if (el.wizHallRetryBox) el.wizHallRetryBox.classList.remove('hidden');
+        el.wizStageLabel.textContent = 'Tahap 2 GAGAL — Perbaiki Hall / Naikkan Duty & Coba Ulang';
+        showToast(`Kalibrasi Hall gagal: ${msg}`, 'err');
         return;
       }
 
-      if ((key === 'RPMMAX' || key === 'REVTEST') && state.wizActive) {
+      if (key === 'RPMMAX' && state.wizActive && state.wizStep === 3) {
+        clearInterval(state.wizTimer);
+        state.wizRpmAutoRunning = false;
+        el.btnWizRpmManualOk.disabled = false;
+        el.btnWizRpmAuto.disabled = false;
+        el.btnWizRpmAuto.textContent = 'Mulai Deteksi Otomatis';
+        el.wizRpmErr.textContent = `Deteksi otomatis RPM Max gagal (${msg}). Anda dapat mencoba ulang deteksi otomatis atau memasukkan nilai RPM Max secara manual.`;
+        el.wizRpmErr.classList.remove('hidden');
+        el.wizStageLabel.textContent = 'Tahap 3 GAGAL — Coba Ulang Otomatis atau Isi Manual';
+        showToast(`Deteksi RPM Max gagal: ${msg}`, 'err');
+        return;
+      }
+
+      if (key === 'REVTEST' && state.wizActive) {
         clearInterval(state.wizTimer);
         state.wizActive = false;
         state.wizStep = 0;
@@ -2347,9 +2423,9 @@
           else if (k === 'KD') { state.cfg.KD = v; el.inKD.value = v.toFixed(4); }
           else if (k === 'VMIN') { state.cfg.VMIN = v; el.lblVmin.textContent = `${v.toFixed(3)} V`; }
           else if (k === 'VMAX') { state.cfg.VMAX = v; el.lblVmax.textContent = `${v.toFixed(3)} V`; }
-          else if (k === 'MAXRPM') { state.cfg.MAXRPM = v; el.lblMaxRpm.textContent = `${Math.round(v)}`; }
+          else if (k === 'MAXRPM') { state.cfg.MAXRPM = v; el.lblMaxRpm.textContent = `${Math.round(v)}`; if (el.wizRpmManual) el.wizRpmManual.value = `${Math.round(v)}`; }
           else if (k === 'POLEPAIRS') { state.cfg.POLEPAIRS = Math.round(v); el.lblPoles.textContent = String(Math.round(v)); el.wizPoleManual.value = String(Math.round(v)); }
-          else if (k === 'HALLDUTY') { state.cfg.HALLDUTY = v; el.wizHallDuty.value = String(Math.round(v)); }
+          else if (k === 'HALLDUTY') { state.cfg.HALLDUTY = v; if (el.wizHallDuty) el.wizHallDuty.value = String(Math.round(v)); }
         });
         el.cfgStatus.textContent = 'Tersinkron dengan STM32';
         return;
@@ -2669,7 +2745,7 @@
         showToast('Mode Simulasi aktif', 'ok');
 
         state.simTimer = setInterval(() => {
-          if (state.wizActive && (state.wizStep === 3 || state.wizStep === 4)) {
+          if (state.wizActive && ((state.wizStep === 3 && state.wizRpmAutoRunning) || state.wizStep === 4)) {
             return;
           }
           const v = state.simVolt;
@@ -2859,12 +2935,14 @@
       }, 100);
     });
 
-    el.btnWizHallRetry.addEventListener('click', () => {
-      if (!isCtrlReady('mengulang kalibrasi Hall')) return;
-      const duty = Math.min(30, Math.max(5, parseInt(el.wizHallDuty.value, 10) || 18));
-      sendSerial(`SET HALLDUTY ${duty}`);
-      setTimeout(() => runStage2HallScan(), 150);
-    });
+    if (el.btnWizHallRetry) {
+      el.btnWizHallRetry.addEventListener('click', () => {
+        if (!isCtrlReady('mengulang kalibrasi Hall')) return;
+        const duty = Math.min(30, Math.max(5, parseInt(el.wizHallDuty.value, 10) || 18));
+        sendSerial(`SET HALLDUTY ${duty}`);
+        setTimeout(() => runStage2HallScan(), 150);
+      });
+    }
 
     if (el.btnWizHallForceScan) {
       el.btnWizHallForceScan.addEventListener('click', () => {
@@ -2873,6 +2951,25 @@
         concludeStage2HallCheck(false);
       });
     }
+
+    el.btnWizRpmManualOk.addEventListener('click', () => {
+      if (!isCtrlReady('menyimpan RPM Max')) return;
+      const val = parseFloat(el.wizRpmManual.value);
+      if (isNaN(val) || val < 100 || val > 20000) {
+        el.wizRpmErr.textContent = 'Nilai RPM Max harus di antara 100 hingga 20000 RPM.';
+        el.wizRpmErr.classList.remove('hidden');
+        return;
+      }
+      el.wizRpmErr.classList.add('hidden');
+      state.cfg.MAXRPM = val;
+      el.lblMaxRpm.textContent = `${Math.round(val)}`;
+      sendSerial(`SET MAXRPM ${val.toFixed(1)}`);
+      logConsole('OK', `RPM Max disimpan manual: ${Math.round(val)} RPM`);
+      showToast(`RPM Max disimpan: ${Math.round(val)} RPM`, 'ok');
+      goStage4RevTest();
+    });
+
+    el.btnWizRpmAuto.addEventListener('click', runStage3RpmAuto);
 
     el.btnConnect.addEventListener('click', async () => {
       if (state.connected) {
